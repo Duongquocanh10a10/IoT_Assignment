@@ -7,8 +7,14 @@
 // ==============================================================================
 
 // 1. Wi-Fi (Stage 2+ — MUST match Node 2 Vision Bridge for ESP-NOW channel sync)
+//    If left as placeholder, Node 1 automatically connects to Node 2's SoftAP
+//    (`Greenhouse_CAM_Test` / `12345678`) so both share Wi-Fi Channel 1 out of the box!
 #define WIFI_SSID               "YOUR_WIFI_SSID"
 #define WIFI_PASSWORD           "YOUR_WIFI_PASSWORD"
+#define FALLBACK_BRIDGE_SSID    "Greenhouse_CAM_Test"
+#define FALLBACK_BRIDGE_PASS    "12345678"
+#define FALLBACK_LOCAL_AP_SSID  "Greenhouse_Node1_Local"
+#define FALLBACK_LOCAL_AP_PASS  "12345678"
 
 // 2. ESP-NOW Peer MAC Address (MAC of Node 2 - ESP32-S3 N16R8 CAM)
 // Obtained from Node 2 Serial Monitor during Stage 1 bring-up.

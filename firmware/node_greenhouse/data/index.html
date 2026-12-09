@@ -3,10 +3,271 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YoloUNO Local Control — Smart Greenhouse</title>
+  <title>YoloUNO Local Dashboard (T07) — Smart Greenhouse</title>
+  <style>
+    :root {
+      --bg: #090f1d; --panel: #111a2e; --card: #182338; --border: #293854;
+      --text: #e2e8f0; --muted: #94a3b8; --green: #22c55e; --blue: #38bdf8;
+      --amber: #f59e0b; --red: #ef4444; --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    header {
+      padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.05rem; color: var(--green); }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.78rem; }
+    .pill {
+      padding: 4px 10px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill b { color: var(--text); }
+    .pill.ok { border-color: #166534; background: #052e16; color: #86efac; }
+    .pill.warn { border-color: #92400e; background: #451a03; color: #fcd34d; }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; }
+    @media (max-width: 860px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } .grid-2 { grid-template-columns: 1fr; } }
+
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .metric-label { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; }
+    .metric-val { font-size: 1.85rem; font-weight: 800; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+    .metric-sub { font-size: 0.75rem; color: var(--muted); }
+    .spark { width: 100%; height: 34px; margin-top: 8px; display: block; }
+
+    .sec-title { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--blue); margin: 0 0 12px; }
+    .act-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .act-item {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .act-top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.9rem; }
+    .state-tag { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: #1e293b; color: var(--muted); }
+    .state-tag.on { background: #14532d; color: #86efac; }
+
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    button {
+      flex: 1; font-family: inherit; font-size: 0.82rem; padding: 7px 10px; border-radius: 7px;
+      border: 1px solid var(--border); background: #1e293b; color: var(--text); cursor: pointer; font-weight: 600;
+    }
+    button:hover { border-color: var(--blue); }
+    button.on { background: var(--green); color: #052e16; border-color: var(--green); }
+    button.danger { background: #450a0a; border-color: #991b1b; color: #fecaca; }
+    button.active { background: #0369a1; border-color: var(--blue); color: #fff; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 14px; }
+    @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input[type="number"] {
+      width: 100%; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 0.9rem;
+    }
+    .stats-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.82rem; }
+    .stat-kv { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .stat-kv span { display: block; font-size: 0.72rem; color: var(--muted); }
+    .stat-kv b { font-size: 0.95rem; }
+    .toast {
+      position: fixed; bottom: 16px; right: 16px; background: #14532d; color: #dcfce7;
+      border: 1px solid var(--green); padding: 8px 14px; border-radius: 8px; font-size: 0.82rem;
+      opacity: 0; transition: opacity 0.2s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+  </style>
 </head>
 <body>
-  <h1>Smart Greenhouse — Local Webserver (T07)</h1>
-  <p>Placeholder UI for Stage 2. Replace with live sensor cards &amp; actuator controls via <code>/api/status</code> and <code>/api/control</code>.</p>
+  <header>
+    <h1>🌿 Smart Greenhouse — YoloUNO Local Webserver (T07)</h1>
+    <div class="pills">
+      <span class="pill ok" id="modePill">Chế độ: <b>AUTO</b></span>
+      <span class="pill" id="espnowPill">ESP-NOW: <b>-</b></span>
+      <span class="pill" id="wifiPill">IP: <b>-</b></span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="grid-4">
+      <div class="card">
+        <div class="metric-label"><span>Nhiệt độ (SHT20 RS485)</span><span id="shtBadge">T02</span></div>
+        <div class="metric-val" style="color:var(--amber);" id="vTemp">-- °C</div>
+        <div class="metric-sub">Ngưỡng bật quạt: <b id="subTempH">35.0 °C</b></div>
+        <svg class="spark" id="spTemp" viewBox="0 0 120 34" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card">
+        <div class="metric-label"><span>Độ ẩm không khí (SHT20)</span><span>T02</span></div>
+        <div class="metric-val" style="color:var(--blue);" id="vHum">-- %</div>
+        <div class="metric-sub">Cảm biến công nghiệp Modbus</div>
+        <svg class="spark" id="spHum" viewBox="0 0 120 34" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card">
+        <div class="metric-label"><span>Độ ẩm đất (OhStem A0)</span><span>ADC1</span></div>
+        <div class="metric-val" style="color:var(--green);" id="vSoil">-- %</div>
+        <div class="metric-sub">Raw: <b id="vSoilRaw">-</b> | Ngưỡng bơm: <b id="subSoilL">40%</b></div>
+        <svg class="spark" id="spSoil" viewBox="0 0 120 34" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="card">
+        <div class="metric-label"><span>Ánh sáng (GL5528 A1)</span><span>ADC1</span></div>
+        <div class="metric-val" style="color:var(--purple);" id="vLight">-- %</div>
+        <div class="metric-sub">Raw: <b id="vLightRaw">-</b> (~<span id="vLux">0</span> lx)</div>
+        <svg class="spark" id="spLight" viewBox="0 0 120 34" preserveAspectRatio="none"></svg>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2 class="sec-title">Điều khiển thiết bị tại chỗ (Hoạt động cả khi mất Internet)</h2>
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button id="btnAuto" onclick="sendCtrl('mode', 0, 0)">🤖 Tự động (AUTO)</button>
+          <button id="btnManual" onclick="sendCtrl('mode', 1, 0)">🖐 Thủ công (MANUAL)</button>
+          <button class="danger" onclick="sendCtrl('all_off', 0, 0)">⛔ Tắt khẩn cấp</button>
+        </div>
+        <div class="act-grid">
+          <div class="act-item">
+            <div class="act-top"><span>💧 Máy bơm tưới (D2)</span><span class="state-tag" id="tagPump">OFF</span></div>
+            <div class="btn-row">
+              <button class="on" onclick="sendCtrl('pump', 1, 10)">Bật 10s</button>
+              <button onclick="sendCtrl('pump', 0, 0)">Tắt</button>
+            </div>
+          </div>
+          <div class="act-item">
+            <div class="act-top"><span>🌀 Quạt làm mát (D3)</span><span class="state-tag" id="tagFan">OFF</span></div>
+            <div class="btn-row">
+              <button class="on" onclick="sendCtrl('fan', 1, 0)">Bật</button>
+              <button onclick="sendCtrl('fan', 0, 0)">Tắt</button>
+            </div>
+          </div>
+          <div class="act-item">
+            <div class="act-top"><span>💡 Đèn quang hợp RGB</span><span class="state-tag" id="tagLed">OFF</span></div>
+            <div class="btn-row">
+              <button class="on" onclick="sendCtrl('led', 4, 0)">Grow</button>
+              <button onclick="sendCtrl('led', 2, 0)">Xanh</button>
+              <button onclick="sendCtrl('led', 0, 0)">Tắt</button>
+            </div>
+          </div>
+          <div class="act-item">
+            <div class="act-top"><span>🔔 Còi cảnh báo (D4)</span><span class="state-tag">PULSE</span></div>
+            <div class="btn-row">
+              <button onclick="sendCtrl('buzzer', 300, 0)">Kêu thử (0.3s)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec-title">Ngưỡng tự động cục bộ & Thống kê ESP-NOW (T06)</h2>
+        <div class="form-row">
+          <div>
+            <label for="inTempH">Nhiệt độ bật quạt (°C)</label>
+            <input type="number" id="inTempH" step="0.5" min="15" max="60" value="35.0" />
+          </div>
+          <div>
+            <label for="inSoilL">Ẩm đất bật bơm (%)</label>
+            <input type="number" id="inSoilL" step="1" min="5" max="95" value="40" />
+          </div>
+          <button class="on" style="height:38px;" onclick="saveThresholds()">Lưu</button>
+        </div>
+
+        <div class="stats-list">
+          <div class="stat-kv"><span>ESP-NOW TX / OK / Lỗi</span><b id="stEspTx">-</b></div>
+          <div class="stat-kv"><span>Tỉ lệ mất gói ESP-NOW</span><b id="stEspLoss">-</b></div>
+          <div class="stat-kv"><span>Lệnh nhận từ Gateway</span><b id="stEspRx">-</b></div>
+          <div class="stat-kv"><span>Wi-Fi / Channel / RSSI</span><b id="stWifi">-</b></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">OK</div>
+
+  <script>
+    const hist = { temp: [], hum: [], soil: [], light: [] };
+    let threshLoaded = false;
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1600);
+    }
+
+    function drawSpark(svgId, arr, color, minV, maxV) {
+      const svg = document.getElementById(svgId);
+      if (!svg || arr.length < 2) return;
+      const pts = arr.map((v, i) => {
+        const x = (i / (arr.length - 1)) * 120;
+        const norm = Math.max(0, Math.min(1, (v - minV) / Math.max(1, maxV - minV)));
+        const y = 32 - norm * 28;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      svg.innerHTML = `<polyline fill="none" stroke="${color}" stroke-width="2" points="${pts}" />`;
+    }
+
+    async function refresh() {
+      try {
+        const d = await (await fetch('/api/status', { cache: 'no-store' })).json();
+        document.getElementById('vTemp').textContent = d.sht20_ok ? `${d.temp.toFixed(1)} °C` : 'ERR';
+        document.getElementById('vHum').textContent = d.sht20_ok ? `${d.hum.toFixed(1)} %` : 'ERR';
+        document.getElementById('vSoil').textContent = `${d.soil_pct} %`;
+        document.getElementById('vSoilRaw').textContent = d.soil_raw;
+        document.getElementById('vLight').textContent = `${d.light_pct} %`;
+        document.getElementById('vLightRaw').textContent = d.light_raw;
+        document.getElementById('vLux').textContent = Math.round(d.lux);
+        document.getElementById('subTempH').textContent = `${d.temp_high.toFixed(1)} °C`;
+        document.getElementById('subSoilL').textContent = `${d.soil_low}%`;
+
+        if (!threshLoaded) {
+          document.getElementById('inTempH').value = d.temp_high.toFixed(1);
+          document.getElementById('inSoilL').value = d.soil_low;
+          threshLoaded = true;
+        }
+
+        const isAuto = d.mode === 'AUTO';
+        const mp = document.getElementById('modePill');
+        mp.innerHTML = `Chế độ: <b>${d.mode}</b>`;
+        mp.className = 'pill ' + (isAuto ? 'ok' : 'warn');
+        document.getElementById('btnAuto').className = isAuto ? 'active' : '';
+        document.getElementById('btnManual').className = !isAuto ? 'active' : '';
+
+        const setTag = (id, on, label) => {
+          const el = document.getElementById(id);
+          el.textContent = label || (on ? 'ON' : 'OFF');
+          el.className = 'state-tag' + (on ? ' on' : '');
+        };
+        setTag('tagPump', d.pump);
+        setTag('tagFan', d.fan);
+        const ledNames = ['OFF', 'RED', 'GREEN', 'BLUE', 'GROW'];
+        setTag('tagLed', d.led_mode > 0, ledNames[d.led_mode] || 'OFF');
+
+        document.getElementById('espnowPill').innerHTML = `ESP-NOW: <b>${d.espnow_ready ? 'CH' + d.wifi_ch : 'OFF'}</b>`;
+        document.getElementById('wifiPill').innerHTML = `IP: <b>${d.ip}</b>`;
+        document.getElementById('stEspTx').textContent = `${d.espnow_tx} / ${d.espnow_ok} / ${d.espnow_fail}`;
+        document.getElementById('stEspLoss').textContent = `${d.espnow_loss_pct.toFixed(1)} %`;
+        document.getElementById('stEspRx').textContent = `${d.espnow_rx} lệnh`;
+        document.getElementById('stWifi').textContent = `${d.wifi_ssid} (CH${d.wifi_ch}, ${d.rssi} dBm)`;
+
+        if (d.sht20_ok) { hist.temp.push(d.temp); hist.hum.push(d.hum); }
+        hist.soil.push(d.soil_pct); hist.light.push(d.light_pct);
+        Object.values(hist).forEach(a => { if (a.length > 25) a.shift(); });
+        drawSpark('spTemp', hist.temp, '#f59e0b', 15, 45);
+        drawSpark('spHum', hist.hum, '#38bdf8', 0, 100);
+        drawSpark('spSoil', hist.soil, '#22c55e', 0, 100);
+        drawSpark('spLight', hist.light, '#a855f7', 0, 100);
+      } catch (e) {}
+    }
+
+    async function sendCtrl(actuator, value, duration) {
+      const res = await fetch(`/api/control?actuator=${actuator}&value=${value}&duration=${duration}`, { method: 'POST' });
+      if (res.ok) { toast(`Đã gửi lệnh ${actuator}`); refresh(); }
+    }
+
+    async function saveThresholds() {
+      const th = document.getElementById('inTempH').value;
+      const sl = document.getElementById('inSoilL').value;
+      const res = await fetch(`/api/thresholds?temp_high=${th}&soil_low=${sl}`, { method: 'POST' });
+      if (res.ok) { toast('Đã lưu ngưỡng tự động!'); refresh(); }
+    }
+
+    refresh();
+    setInterval(refresh, 2500);
+  </script>
 </body>
 </html>
