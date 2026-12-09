@@ -22,12 +22,13 @@ void initActuators() {
     pinMode(PIN_RELAY_PUMP, OUTPUT);
     pinMode(PIN_RELAY_FAN, OUTPUT);
     pinMode(PIN_BUZZER, OUTPUT);
-    pinMode(PIN_LED_BUILTIN, OUTPUT);
-
     writeRelay(PIN_RELAY_PUMP, false);
     writeRelay(PIN_RELAY_FAN, false);
     digitalWrite(PIN_BUZZER, LOW);
+#if PIN_LED_BUILTIN != PIN_NEOPIXEL
+    pinMode(PIN_LED_BUILTIN, OUTPUT);
     digitalWrite(PIN_LED_BUILTIN, LOW);
+#endif
 
     pixel.begin();
     pixel.setBrightness(40);
@@ -72,7 +73,9 @@ void setFan(bool on, uint16_t duration_sec) {
 void setGrowLed(uint8_t mode) {
     g_state.led_mode = mode % 5;
     g_state.led = (g_state.led_mode != 0);
+#if PIN_LED_BUILTIN != PIN_NEOPIXEL
     digitalWrite(PIN_LED_BUILTIN, g_state.led ? HIGH : LOW);
+#endif
 
     uint32_t color = 0;
     const char* name = "OFF";

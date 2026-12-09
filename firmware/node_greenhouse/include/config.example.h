@@ -18,8 +18,8 @@ static const uint8_t BRIDGE_MAC_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 //    Arduino header reference: A0=GPIO1, D2=GPIO5, D3=GPIO6, D4=GPIO7,
 //    D5=GPIO8, D6=GPIO9, D7=GPIO10, I2C SDA=GPIO11, SCL=GPIO12,
 //    NeoPixel=GPIO45, LED_BUILTIN(D13)=GPIO48.
-#define PIN_RS485_RX            18   // UART1 RX <- RS485 module TXD
-#define PIN_RS485_TX            17   // UART1 TX -> RS485 module RXD
+#define PIN_RS485_RX            18   // D9 (GPIO18) -> Module RS485 RXD (XY-017/XY-485 straight-through)
+#define PIN_RS485_TX            17   // D8 (GPIO17) -> Module RS485 TXD (XY-017/XY-485 straight-through)
 #define PIN_RS485_DE_RE         -1   // -1 for auto-direction XY-017/XY-485; set GPIO if manual MAX485
 
 #define PIN_I2C_SDA             11   // YoloUNO Grove I2C SDA (BH1750 / OLED)
@@ -29,8 +29,8 @@ static const uint8_t BRIDGE_MAC_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 #define PIN_RELAY_PUMP          5    // D2 -> Relay CH1 (Water Pump)
 #define PIN_RELAY_FAN           6    // D3 -> Relay CH2 (Cooling Fan)
 #define PIN_BUZZER              7    // D4 -> Active Buzzer 5V
-#define PIN_NEOPIXEL            45   // Onboard RGB NeoPixel on YoloUNO (48 on generic DevKitC)
-#define PIN_LED_BUILTIN         48   // D13 onboard status LED on YoloUNO
+#define PIN_NEOPIXEL            48   // Onboard RGB NeoPixel on OhStem YoloUNO (per official AITT-VN pins_arduino.h)
+#define PIN_LED_BUILTIN         48   // Onboard status LED on YoloUNO
 
 // Set to 1 if your 2-channel 5V relay module is Active-LOW (most opto-isolated modules)
 #define RELAY_ACTIVE_LOW        1

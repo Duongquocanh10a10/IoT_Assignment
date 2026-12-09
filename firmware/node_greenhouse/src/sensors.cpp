@@ -93,6 +93,9 @@ void scanI2CBus() {
     }
     if (found == 0) {
         Serial.println("  -> No I2C devices found (check SDA/SCL pins & 3.3V power).");
+    } else if (!g_bh1750Ready) {
+        g_bh1750Ready = lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE, 0x23, &Wire) ||
+                        lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE, 0x5C, &Wire);
     }
 }
 
@@ -198,10 +201,7 @@ SensorReading readAllSensors() {
     r.modbus_err = err;
     if (r.sht20_ok) r.sensor_status |= (1 << 0);
 
-    // 2. BH1750 Light Sensor (I2C)
-    if (!g_bh1750Ready) {
-        g_bh1750Ready = lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE, 0x23, &Wire);
-    }
+    // 2. BH1750 Light Sensor (I2C) — only read if detected at boot (avoids I2C error spam when unplugged)
     if (g_bh1750Ready) {
         float lx = lightMeter.readLightLevel();
         if (lx >= 0.0f) {
