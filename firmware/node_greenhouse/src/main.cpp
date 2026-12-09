@@ -38,6 +38,7 @@ static void printHelp() {
     Serial.println("  [a] Toggle auto-poll every 3s (currently " + String(g_autoPoll ? "ON" : "OFF") + ")");
     Serial.println("  [d] Run SHT20 Modbus RS485 register diagnostic (FC04/FC03)");
     Serial.println("  [i] Run I2C bus scanner");
+    Serial.println("  [p] Scan all Analog Grove pins (A0=G1, A1=G2, A2=G3, A3=G4)");
     Serial.println("  [m] Print Wi-Fi STA MAC address (for Stage 2 ESP-NOW)");
     Serial.println("  [1] Toggle PUMP Relay (CH1, auto-off safety 10s)");
     Serial.println("  [2] Toggle FAN  Relay (CH2)");
@@ -67,6 +68,10 @@ static void handleSerialCommand(char c) {
         case 'i':
         case 'I':
             scanI2CBus();
+            break;
+        case 'p':
+        case 'P':
+            scanAdcPins();
             break;
         case 'm':
         case 'M':

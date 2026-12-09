@@ -22,6 +22,7 @@ struct SensorReading {
 
 void initSensors();
 void scanI2CBus();
+void scanAdcPins();
 void runSHT20Diagnostic();
 SensorReading readAllSensors();
 void printSensorReading(const SensorReading& r);

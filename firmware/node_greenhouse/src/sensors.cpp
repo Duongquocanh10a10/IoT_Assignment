@@ -101,6 +101,19 @@ void scanI2CBus() {
     }
 }
 
+void scanAdcPins() {
+    const int pins[] = {1, 2, 3, 4};
+    const char* names[] = {"A0(GPIO1)", "A1(GPIO2)", "A2(GPIO3)", "A3(GPIO4)"};
+    Serial.println("\n[ADC Scan] Reading Analog Grove pins (0-4095):");
+    for (int i = 0; i < 4; i++) {
+        analogSetPinAttenuation(pins[i], ADC_11db);
+        long sum = 0;
+        for (int k = 0; k < 10; k++) { sum += analogRead(pins[i]); delay(2); }
+        Serial.printf("  %-10s = %4ld\n", names[i], sum / 10);
+    }
+    Serial.println("  Tip: Cover/shine Light sensor or dip Soil sensor and press 'p' again to see which GPIO changes!");
+}
+
 static bool tryReadSHT20Mode(uint8_t mode, float& temp, float& hum, uint8_t& errOut) {
     while (RS485Serial.available()) RS485Serial.read();
 
