@@ -20,8 +20,10 @@ static const uint8_t FIELD_NODE_MAC_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xF
 // 4. Serial baudrate to PC IoT Gateway (USB-UART)
 #define GATEWAY_SERIAL_BAUD     115200
 
-// 5. Camera pinout default: ESP32-S3-WROOM-1 N16R8 CAM (Freenove / ESP32S3-EYE compatible)
-// Verify against your exact ESP32-S3 CAM board schematic before Stage 1 camera test!
+// 5. Camera pinout for ESP32-S3 N16R8 CAM (16MB Flash, 8MB OPI PSRAM, OV3660 / OV5660)
+// Note: esp_camera auto-detects OV3660 and OV5660 on this pinout.
+// For OV3660, set `s->set_vflip(s, 1)` after esp_camera_init() if image is inverted;
+// for OV5660, 10MHz-20MHz XCLK with VGA/SVGA + PSRAM works cleanly.
 #define PWDN_GPIO_NUM          -1
 #define RESET_GPIO_NUM         -1
 #define XCLK_GPIO_NUM          15

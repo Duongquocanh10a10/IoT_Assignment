@@ -25,8 +25,8 @@ Tài liệu hướng dẫn chi tiết từng **Stage (Stage 0 → Stage 6)** cho
 2. Cài đặt **Python 3.11+**, **Git**, và driver USB-UART (**CH340 / CP210x** nếu máy Windows chưa tự nhận cổng COM).
 3. Clone repository của nhóm và tạo môi trường ảo Python:
    ```powershell
-   git clone <GITHUB_REPO_URL>
-   cd <REPO_DIR>
+   git clone https://github.com/Duongquocanh10a10/IoT_Assignment.git
+   cd IoT_Assignment
    python -m venv .venv
    .\.venv\Scripts\Activate.ps1
    pip install -r gateway/requirements.txt
@@ -57,7 +57,7 @@ Tài liệu hướng dẫn chi tiết từng **Stage (Stage 0 → Stage 6)** cho
 **Mục tiêu:** Đảm bảo 100% phần cứng hoạt động độc lập, không lỗi nguồn, không lỗi dây trước khi ghép mạng.
 
 ### 1.1. Đọc cảm biến công nghiệp SHT20 qua Modbus RS485 (`T02`) — `[TV1]`
-1. Kiểm tra tem nguồn cấp của cảm biến SHT20 (thường là 12V DC hoặc 5V–30V DC), đấu dây A/B vào cổng A+/B- của mạch chuyển đổi TTL–RS485.
+1. Cấp nguồn **DC 5V** (từ Adapter 5V 2A–3A chung) cho cảm biến **SHT20 RS485** *(dải hoạt động DC 5V–30V)*, đấu dây A/B vào cổng A+/B- của mạch chuyển đổi TTL–RS485. Cấp VCC **3.3V** (từ chân `3V3` YoloUNO) cho phía TTL của mạch RS485 và nối chung `GND`.
 2. Nối TX/RX của mạch RS485 vào chân UART1 trên **YoloUNO** (xem `config.example.h`), nối chung GND nếu không cách ly.
 3. Viết test firmware trong `firmware/node_greenhouse/` sử dụng thư viện `ModbusMaster`:
    - Gọi `node.readInputRegisters(0x0001, 2)` (nếu lỗi `0xE2` timeout → kiểm tra đảo dây A/B, baudrate `9600`, hoặc thử `readHoldingRegisters(0x0000, 2)`).
@@ -69,10 +69,11 @@ Tài liệu hướng dẫn chi tiết từng **Stage (Stage 0 → Stage 6)** cho
 2. Đấu **Cảm biến độ ẩm đất điện dung v1.2** vào chân ADC → đo giá trị `SOIL_ADC_DRY` (để khô ngoài không khí) và `SOIL_ADC_WET` (nhúng vào ly nước), cập nhật vào `config.h`, quy đổi ra 0–100%.
 3. Đấu **Relay 2 kênh** cấp nguồn tải bằng **Adapter 5V 2A riêng** → test bật/tắt **Bơm mini**, **Quạt mini**, **Buzzer** và **LED RGB** (xác nhận YoloUNO **không bị reset** khi bơm/quạt khởi động).
 
-### 1.3. Test ESP32-S3 DevKit Camera & Lấy địa chỉ MAC — `[TV1 + TV2]`
-1. Nạp sketch kiểm tra cho `firmware/node_vision_bridge/`:
-   - In địa chỉ **Wi-Fi STA MAC** của cả Node 1 (YoloUNO) và Node 2 (ESP32-S3 CAM) → điền chéo vào `config.h` của nhau.
-   - Khởi tạo camera OV2640 (độ phân giải `VGA 640x480`, chất lượng JPEG `12`, có PSRAM).
+### 1.3. Test ESP32-S3 N16R8 CAM & Lấy địa chỉ MAC — `[TV1 + TV2]`
+1. Cắm cáp USB-C vào cổng **`UART/COM`** trên board **ESP32-S3 N16R8 CAM** (board có 2 cổng USB-C; cổng `UART/COM` ổn định nhất cho Serial cầu nối với Gateway, tương ứng `-DARDUINO_USB_CDC_ON_BOOT=0` trong `platformio.ini`).
+2. Nạp sketch kiểm tra cho `firmware/node_vision_bridge/`:
+   - In địa chỉ **Wi-Fi STA MAC** của cả Node 1 (YoloUNO) và Node 2 (ESP32-S3 N16R8 CAM) → điền chéo vào `config.h` của nhau.
+   - Khởi tạo camera (**OV3660 / OV5660** tự nhận diện qua `esp_camera`, độ phân giải `VGA 640x480`, JPEG quality `12`, sử dụng 8MB OPI PSRAM; nếu dùng OV3660 bị ngược ảnh thì thêm `s->set_vflip(s, 1)`).
    - Mở endpoint `GET http://<CAM_IP>/capture` trả về ảnh `image/jpeg`.
 2. Mở trình duyệt trên laptop truy cập `http://<CAM_IP>/capture` xác nhận ảnh rõ nét, không vỡ hình, tốc độ trả ảnh < 300ms.
 3. **Thu thập ảnh dữ liệu sớm cho TV2:** Chụp sẵn ~50–100 ảnh lá cây thật (lá khỏe, lá vàng/héo, hình ảnh lá bệnh) bằng chính camera này để đưa vào tập fine-tune AI ở Stage 4.

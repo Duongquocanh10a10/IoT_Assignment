@@ -83,14 +83,14 @@ Dự án xây dựng hệ thống **Nhà kính thông minh đa thiết bị** th
 ## 4. Hướng dẫn Cài đặt & Khởi chạy nhanh (Đồng bộ Chương 6 Báo cáo)
 
 ### 4.1. Yêu cầu môi trường
-- **Phần cứng:** 1× YoloUNO (ESP32-S3), 1× ESP32-S3 DevKit Camera, 1× SHT20 Modbus RS485, mạch TTL-RS485, cảm biến phụ & Relay (chi tiết tại [docs/BOM.md](docs/BOM.md)).
+- **Phần cứng:** 1× YoloUNO (ESP32-S3), 1× ESP32-S3 N16R8 CAM (16MB Flash, 8MB PSRAM, OV3660/OV5660), 1× SHT20 Modbus RS485 (DC 5V–30V), mạch TTL-RS485, cảm biến phụ & Relay (chi tiết tại [docs/BOM.md](docs/BOM.md)).
 - **Phần mềm:** VS Code + **PlatformIO**, **Python 3.11+**, **Git**.
 
 ### 4.2. Cấu hình ban đầu (Tuyệt đối không commit mật khẩu/token thật)
 1. Clone repository và tạo file cấu hình từ các file mẫu:
    ```powershell
-   git clone <GITHUB_REPO_URL>
-   cd <REPO_NAME>
+   git clone https://github.com/Duongquocanh10a10/IoT_Assignment.git
+   cd IoT_Assignment
 
    # Tạo config cho 2 firmware
    Copy-Item firmware\node_greenhouse\include\config.example.h firmware\node_greenhouse\include\config.h
@@ -131,6 +131,6 @@ Truy cập giao diện cục bộ tại `http://localhost:8000` (hoặc `http://
 
 | STT | Họ và tên | MSSV | Vai trò chính |
 | :-: | :--- | :--- | :--- |
-| 1 | `[Điền tên TV1]` | `[MSSV]` | Embedded & Phần cứng (`T02`, `T06`, `T07`) |
-| 2 | `[Điền tên TV2]` | `[MSSV]` | IoT Gateway & AI Vision (`T08`, `T09`, `T10`, `T15`, `N06`) |
-| 3 | `[Điền tên TV3]` | `[MSSV]` | CoreIOT Cloud, LLM & QA/Báo cáo (`T11`, `T12`, `T13`, `N01`) |
+| 1 | **Dương Quốc Anh** *(Leader)* | `2410053` | TV1 — Embedded & Phần cứng (`T02`, `T06`, `T07`) |
+| 2 | **Nguyễn Huỳnh Gia Bửu** | `2410364` | TV2 — IoT Gateway & AI Vision (`T08`, `T09`, `T10`, `T15`, `N06`) |
+| 3 | **Trần Ngọc Hùng Anh** | `2410151` | TV3 — CoreIOT Cloud, LLM & QA/Báo cáo (`T11`, `T12`, `T13`, `N01`) |

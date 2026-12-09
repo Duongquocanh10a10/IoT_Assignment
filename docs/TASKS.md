@@ -8,9 +8,11 @@
 
 | Vai trò | Họ và tên | MSSV | GitHub Username | Nhánh làm việc chính | Phạm vi phụ trách & Mã công nghệ | Tỉ lệ đóng góp |
 | :---: | :--- | :--- | :--- | :--- | :--- | :---: |
-| **TV1** | `[Điền tên TV1]` | `[MSSV]` | `@[username1]` | `feat/tv1-firmware` | **Embedded & Phần cứng:** Đấu nối mạch, Node 1 YoloUNO (`T02` SHT20 RS485, BH1750, Soil, Relays, `T07` Local Webserver), Node 2 ESP32-S3 CAM Bridge & giao tiếp ESP-NOW 2 chiều (`T06`), đo tỉ lệ mất gói ESP-NOW. | **33.3%** |
-| **TV2** | `[Điền tên TV2]` | `[MSSV]` | `@[username2]` | `feat/tv2-gateway-ai` | **IoT Gateway & AI Vision:** Gateway PC Python (`T08`), đồng bộ MQTT CoreIOT Gateway (`T15`), huấn luyện & tích hợp AI YOLOv8n (`T09`), Backend FastAPI + SQLite Event Recorder (`N06`) & Local Web UI (`T10`), đo hiệu năng AI & độ trễ Gateway. | **33.3%** |
-| **TV3** | `[Điền tên TV3]` | `[MSSV]` | `@[username3]` | `feat/tv3-coreiot-llm` | **CoreIOT Cloud, LLM & QA/Báo cáo:** CoreIOT Gateway Profile, Template & Dashboard (`T11`), RuleChain tự động hóa (`T12`), Notification & Telegram (`T13`), **Trợ lý ảo Gemini LLM (`N01`)**, kịch bản đo đạc Chương 4, tổng hợp Báo cáo & dựng Video Demo. | **33.4%** |
+| **TV1** | **Dương Quốc Anh** *(Leader)* | `2410053` | `@Duongquocanh10a10` | `feat/tv1-firmware` | **Embedded & Phần cứng:** Đấu nối mạch, Node 1 YoloUNO (`T02` SHT20 RS485, BH1750, Soil, Relays, `T07` Local Webserver), Node 2 ESP32-S3 N16R8 CAM Bridge & giao tiếp ESP-NOW 2 chiều (`T06`), đo tỉ lệ mất gói ESP-NOW. | **33.3%** |
+| **TV2** | **Nguyễn Huỳnh Gia Bửu** | `2410364` | `@[điền username]` | `feat/tv2-gateway-ai` | **IoT Gateway & AI Vision:** Gateway PC Python (`T08`), đồng bộ MQTT CoreIOT Gateway (`T15`), huấn luyện & tích hợp AI YOLOv8n (`T09`), Backend FastAPI + SQLite Event Recorder (`N06`) & Local Web UI (`T10`), đo hiệu năng AI & độ trễ Gateway. | **33.3%** |
+| **TV3** | **Trần Ngọc Hùng Anh** | `2410151` | `@[điền username]` | `feat/tv3-coreiot-llm` | **CoreIOT Cloud, LLM & QA/Báo cáo:** CoreIOT Gateway Profile, Template & Dashboard (`T11`), RuleChain tự động hóa (`T12`), Notification & Telegram (`T13`), **Trợ lý ảo Gemini LLM (`N01`)**, kịch bản đo đạc Chương 4, tổng hợp Báo cáo & dựng Video Demo. | **33.4%** |
+
+*(Ghi chú: Nhóm có thể điều chỉnh lại vai trò `TV1/TV2/TV3` giữa 3 thành viên tùy sở thích sau buổi họp Stage 0.)*
 
 ---
 
