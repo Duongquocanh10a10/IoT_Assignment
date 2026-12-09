@@ -236,6 +236,6 @@ void printSensorReading(const SensorReading& r) {
     Serial.printf("[ADC Light GL5528] OK         | Light: %u%% (raw=%d | ~%.0f lx)\n",
                   r.light_pct, r.light_raw, r.lux);
 
-    Serial.printf("[ADC Soil v1.2   ] OK         | Moisture: %u%% (raw=%d | cal Dry=%d Wet=%d)\n",
+    Serial.printf("[ADC Soil OhStem ] OK          | Moisture: %u%% (raw=%d | cal Dry=%d Wet=%d)\n",
                   r.soil_pct, r.soil_raw, SOIL_ADC_DRY, SOIL_ADC_WET);
 }

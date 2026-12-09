@@ -12,8 +12,9 @@
 | 1 | **YoloUNO (ESP32-S3)** *(mượn phòng Lab)* | Wi-Fi, ESP-NOW, UART, I2C, ADC | 1 | Đã có | **Node 1 (Field Node):** Đọc SHT20 RS485 (`T02`), BH1750, ẩm đất; điều khiển Relay bơm/quạt; truyền ESP-NOW (`T06`); chạy Webserver local (`T07`). |
 | 2 | **ESP32-S3 N16R8 CAM** *(Flash 16MB, PSRAM 8MB, 2× USB-C, Camera OV3660/OV5660)* | Wi-Fi, ESP-NOW, USB-UART | 1 | Đã có | **Node 2 (Vision & Bridge Node):** Thu/phát ESP-NOW (`T06`) nối tiếp USB-UART với Gateway PC; cung cấp ảnh `/capture` cho AI Vision (`T09`). |
 | 3 | **Cảm biến công nghiệp Nhiệt độ – Độ ẩm SHT20** *(DC 5V–30V, truyền ~1000m)* | Modbus RTU / RS485 | 1 | Đã có | Đo nhiệt độ & độ ẩm không khí chính xác cao cho nhà kính (`T02`). |
-| 4 | **Cảm biến Ánh sáng OhStem (Quang trở GL5528, cáp Grove 4 chân)** | **Analog 3.3V** *(Grove `A1` = GPIO2)* | 1 | Đã có | Đo cường độ ánh sáng nhà kính *(lưu ý: cổng Grove Analog, KHÔNG phải I2C)*. |
-| 5 | **Laptop / PC cá nhân** | USB-UART, Wi-Fi | 1 | Đã có | **IoT Gateway PC:** Tổng hợp dữ liệu (`T08`), AI Vision YOLOv8n (`T09`), Local Web UI (`T10`), Đồng bộ CoreIOT Gateway (`T15`), Trợ lý ảo LLM (`N01`) & Event Logger (`N06`). |
+| 4 | **Cảm biến Ánh sáng OhStem (Quang trở GL5528, cáp Grove 4 chân)** | **Analog 3.3V** *(Grove `A1-A2` = GPIO2)* | 1 | Đã có | Đo cường độ ánh sáng nhà kính *(cổng Grove Analog, KHÔNG phải I2C)*. |
+| 5 | **Cảm biến Độ ẩm đất OhStem (Grove 4 chân, 3.3V)** | **Analog 3.3V** *(Grove `A0-A1` = GPIO1)* | 1 | Đã có | Đo độ ẩm đất nhà kính *(khô ≈ 0, ướt ≈ 3200; chỉ nhúng phần lưỡi kim loại)*. |
+| 6 | **Laptop / PC cá nhân** | USB-UART, Wi-Fi | 1 | Đã có | **IoT Gateway PC:** Tổng hợp dữ liệu (`T08`), AI Vision YOLOv8n (`T09`), Local Web UI (`T10`), Đồng bộ CoreIOT Gateway (`T15`), Trợ lý ảo LLM (`N01`) & Event Logger (`N06`). |
 
 ---
 
@@ -21,17 +22,16 @@
 
 | STT | Thiết bị / Linh kiện | Giao tiếp / Thông số | SL | Đơn giá dự kiến (VNĐ) | Thành tiền (VNĐ) | Lưu ý chọn mua & Kỹ thuật |
 | :-: | :--- | :--- | :-: | --: | --: | :--- |
-| 1 | **Mạch chuyển UART TTL ↔ RS485 tự động chuyển hướng** *(XY-017 / XY-485)* | UART 3.3V–5V ↔ RS485 (A+, B-) | 1 | 30.000 | 30.000 | **Ưu tiên loại Auto-direction** (chỉ 2 dây TX/RX, tương thích trực tiếp logic 3.3V của ESP32-S3, không cần chân DE/RE). |
-| 2 | **Cảm biến độ ẩm đất điện dung v1.2** *(Capacitive Soil Moisture v1.2)* | Analog 3.3V–5V | 1 | 30.000 | 30.000 | Chọn bản **điện dung màu đen v1.2**, KHÔNG mua loại 2 càng kim loại màu xanh dễ ăn mòn & nhiễu. |
-| 3 | **Module Relay 2 kênh 5V** *(có opto cách ly, jumper chọn kích H/L)* | Digital GPIO + 5V | 1 | 35.000 | 35.000 | Kênh 1: Bơm tưới nước; Kênh 2: Quạt làm mát. |
-| 4 | **Máy bơm chìm mini 5V + 1m ống silicon** | DC 5V (qua Relay CH1) | 1 | 40.000 | 40.000 | Dùng cho kịch bản tưới nước thực tế khi quay video demo. |
-| 5 | **Quạt tản nhiệt mini 5V (40×40mm hoặc 50×50mm)** | DC 5V (qua Relay CH2) | 1 | 25.000 | 25.000 | Dùng cho kịch bản tự động làm mát khi nhiệt độ SHT20 > 35°C. |
-| 6 | **Còi Buzzer chủ động 5V** *(Active Buzzer module)* | Digital GPIO | 1 | 10.000 | 10.000 | Cảnh báo âm thanh tại chỗ khi nhiệt độ quá cao / phát hiện bệnh lá. |
-| 7 | **Adapter nguồn 5V 2A–3A + Jack DC cái ra Domino** | DC 5V (nguồn chung cho Relay + Bơm + Quạt) | 1 | 45.000 | 45.000 | Tách riêng nguồn tải khỏi USB YoloUNO để chống sụt áp; SHT20 có thể chạy chung 5V hoặc nguồn 12V sẵn có. |
-| 8 | **Breadboard 830 lỗ + Dây Jumper (Đ-Đ, Đ-C, C-C) + Dây điện nối** | Phụ kiện đấu nối | 1 bộ | 45.000 | 45.000 | Dùng để lắp mạch gọn, dễ tháo lắp khi mang lên lớp demo. |
-| 9 | **Cáp USB Type-C truyền dữ liệu tốt (1m)** *(nếu chưa đủ 2 sợi)* | USB Data | 2 | 25.000 | 50.000 | Cần 2 sợi tốt cho YoloUNO và ESP32-S3 N16R8 CAM (cáp chỉ sạc sẽ không nhận cổng COM). |
+| 1 | **Mạch chuyển UART TTL ↔ RS485 tự động chuyển hướng** *(XY-017 / XY-485)* | UART 3.3V–5V ↔ RS485 (A+, B-) | 1 | 30.000 | 30.000 | **Đã có / đang dùng nối thẳng** `D8→TXD`, `D9→RXD`, cấp `VCC 3.3V`. |
+| 2 | **Module Relay 2 kênh 5V** *(có opto cách ly, jumper chọn kích H/L)* | Digital GPIO + 5V | 1 | 35.000 | 35.000 | Kênh 1: Bơm tưới nước (`D2`); Kênh 2: Quạt làm mát (`D3`). |
+| 3 | **Máy bơm chìm mini 5V + 1m ống silicon** | DC 5V (qua Relay CH1) | 1 | 40.000 | 40.000 | Dùng cho kịch bản tưới nước thực tế khi quay video demo. |
+| 4 | **Quạt tản nhiệt mini 5V (40×40mm hoặc 50×50mm)** | DC 5V (qua Relay CH2) | 1 | 25.000 | 25.000 | Dùng cho kịch bản tự động làm mát khi nhiệt độ SHT20 > 35°C. |
+| 5 | **Còi Buzzer chủ động 5V** *(Active Buzzer module)* | Digital GPIO (`D4`) | 1 | 10.000 | 10.000 | Cảnh báo âm thanh tại chỗ khi nhiệt độ quá cao / phát hiện bệnh lá. |
+| 6 | **Adapter nguồn 5V 2A–3A + Jack DC cái ra Domino** | DC 5V (nguồn riêng cho Relay + Bơm + Quạt) | 1 | 45.000 | 45.000 | Tách riêng nguồn tải khỏi USB YoloUNO để chống sụt áp; SHT20 dùng nguồn 12V sẵn có (chung `GND`). |
+| 7 | **Breadboard 830 lỗ + Dây Jumper (Đ-Đ, Đ-C, C-C) + Dây điện nối** | Phụ kiện đấu nối | 1 bộ | 45.000 | 45.000 | Dùng để lắp mạch gọn, dễ tháo lắp khi mang lên lớp demo. |
+| 8 | **Cáp USB Type-C truyền dữ liệu tốt (1m)** *(nếu chưa đủ 2 sợi)* | USB Data | 2 | 25.000 | 50.000 | Cần 2 sợi tốt cho YoloUNO và ESP32-S3 N16R8 CAM (cáp chỉ sạc sẽ không nhận cổng COM). |
 
-**Tổng chi phí dự kiến (Bắt buộc):** **~310.000 VNĐ** *(~103.000 VNĐ / thành viên — đã bỏ BH1750 nhờ dùng sẵn cảm biến ánh sáng OhStem GL5528!)*.
+**Tổng chi phí dự kiến (Còn lại cần mua):** **~280.000 VNĐ** *(~93.000 VNĐ / thành viên — đã tận dụng sẵn SHT20, RS485, Light GL5528 và Soil Moisture OhStem!)*.
 
 ---
 
