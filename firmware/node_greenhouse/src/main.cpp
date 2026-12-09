@@ -34,7 +34,7 @@ static void printMacAddress() {
 
 static void printHelp() {
     Serial.println("\n================ STAGE 1 TEST MENU (YoloUNO) ================");
-    Serial.println("  [r] Read all sensors once (SHT20 RS485 + BH1750 + Soil ADC)");
+    Serial.println("  [r] Read all sensors once (SHT20 RS485 + Light GL5528 + Soil ADC)");
     Serial.println("  [a] Toggle auto-poll every 3s (currently " + String(g_autoPoll ? "ON" : "OFF") + ")");
     Serial.println("  [d] Run SHT20 Modbus RS485 register diagnostic (FC04/FC03)");
     Serial.println("  [i] Run I2C bus scanner");

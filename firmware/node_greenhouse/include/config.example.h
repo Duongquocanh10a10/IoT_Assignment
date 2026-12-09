@@ -22,10 +22,11 @@ static const uint8_t BRIDGE_MAC_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 #define PIN_RS485_TX            17   // D8 (GPIO17) -> Module RS485 TXD (XY-017/XY-485 straight-through)
 #define PIN_RS485_DE_RE         -1   // -1 for auto-direction XY-017/XY-485; set GPIO if manual MAX485
 
-#define PIN_I2C_SDA             11   // YoloUNO Grove I2C SDA (BH1750 / OLED)
-#define PIN_I2C_SCL             12   // YoloUNO Grove I2C SCL (BH1750 / OLED)
+#define PIN_I2C_SDA             11   // YoloUNO Grove I2C SDA (Optional OLED SSD1306)
+#define PIN_I2C_SCL             12   // YoloUNO Grove I2C SCL (Optional OLED SSD1306)
 
-#define PIN_SOIL_MOISTURE_ADC   1    // A0 (ADC1_CH0 — safe with Wi-Fi active)
+#define PIN_SOIL_MOISTURE_ADC   1    // A0 (GPIO1 / ADC1_CH0 — Capacitive Soil v1.2, safe with Wi-Fi)
+#define PIN_LIGHT_ADC           2    // A1 (GPIO2 / ADC1_CH1 — OhStem Light Sensor GL5528 Grove Analog)
 #define PIN_RELAY_PUMP          5    // D2 -> Relay CH1 (Water Pump)
 #define PIN_RELAY_FAN           6    // D3 -> Relay CH2 (Cooling Fan)
 #define PIN_BUZZER              7    // D4 -> Active Buzzer 5V
@@ -39,10 +40,13 @@ static const uint8_t BRIDGE_MAC_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 #define SHT20_MODBUS_SLAVE_ID   1
 #define SHT20_MODBUS_BAUDRATE   9600
 
-// 5. Capacitive Soil Moisture v1.2 Calibration
-// Measure `soil_raw` in Stage 1: dry in open air vs submerged in water
+// 5. Analog Sensor Calibration (measure raw values in Stage 1)
+//    Soil v1.2: dry in open air vs submerged in water
 #define SOIL_ADC_DRY            3200
 #define SOIL_ADC_WET            1400
+//    OhStem Light Sensor GL5528 (Grove Analog A1): dark (covered) vs bright light
+#define LIGHT_ADC_DARK          0
+#define LIGHT_ADC_BRIGHT        4095
 
 // 6. Sampling & Safety Defaults
 #define TELEMETRY_INTERVAL_MS   3000

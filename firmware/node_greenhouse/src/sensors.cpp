@@ -1,6 +1,5 @@
 #include "sensors.h"
 #include <Wire.h>
-#include <BH1750.h>
 #include <ModbusMaster.h>
 
 #if __has_include("config.h")
@@ -9,10 +8,19 @@
   #include "config.example.h"
 #endif
 
+// Defensive defaults in case an older local config.h does not define GL5528 macros yet
+#ifndef PIN_LIGHT_ADC
+  #define PIN_LIGHT_ADC    2
+#endif
+#ifndef LIGHT_ADC_DARK
+  #define LIGHT_ADC_DARK   0
+#endif
+#ifndef LIGHT_ADC_BRIGHT
+  #define LIGHT_ADC_BRIGHT 4095
+#endif
+
 static HardwareSerial RS485Serial(1);
 static ModbusMaster sht20Node;
-static BH1750 lightMeter;
-static bool g_bh1750Ready = false;
 static uint8_t g_preferredShtMode = 0; // 0=auto-detect, 1=FC04@0x0001, 2=FC03@0x0000
 
 #if PIN_RS485_DE_RE >= 0
@@ -54,25 +62,22 @@ void initSensors() {
     sht20Node.postTransmission(postTransmission);
 #endif
 
-    // 2. I2C bus for BH1750 (+ optional OLED)
+    // 2. I2C bus (reserved for optional OLED SSD1306)
     Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
     Wire.setClock(100000);
-    g_bh1750Ready = lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE, 0x23, &Wire);
-    if (!g_bh1750Ready) {
-        // Retry alternate address 0x5C (ADDR pin HIGH)
-        g_bh1750Ready = lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE, 0x5C, &Wire);
-    }
 
-    // 3. Capacitive Soil Moisture ADC (12-bit, 0-3.3V full scale)
+    // 3. Analog sensors on ADC1 (safe with Wi-Fi / ESP-NOW enabled)
     analogReadResolution(12);
     analogSetPinAttenuation(PIN_SOIL_MOISTURE_ADC, ADC_11db);
+    analogSetPinAttenuation(PIN_LIGHT_ADC, ADC_11db);
     pinMode(PIN_SOIL_MOISTURE_ADC, INPUT);
+    pinMode(PIN_LIGHT_ADC, INPUT);
 
-    Serial.printf("[Sensors] RS485 UART1 RX=GPIO%d TX=GPIO%d @ %d bps (Slave %d)\n",
+    Serial.printf("[Sensors] RS485 UART1 RX=GPIO%d(D9) TX=GPIO%d(D8) @ %d bps (Slave %d)\n",
                   PIN_RS485_RX, PIN_RS485_TX, SHT20_MODBUS_BAUDRATE, SHT20_MODBUS_SLAVE_ID);
-    Serial.printf("[Sensors] I2C SDA=GPIO%d SCL=GPIO%d | BH1750=%s\n",
-                  PIN_I2C_SDA, PIN_I2C_SCL, g_bh1750Ready ? "OK" : "NOT FOUND");
-    Serial.printf("[Sensors] Soil Moisture ADC=GPIO%d (Dry=%d, Wet=%d)\n",
+    Serial.printf("[Sensors] Light GL5528 Analog=GPIO%d(A1) (Dark=%d, Bright=%d)\n",
+                  PIN_LIGHT_ADC, LIGHT_ADC_DARK, LIGHT_ADC_BRIGHT);
+    Serial.printf("[Sensors] Soil Moisture Analog=GPIO%d(A0) (Dry=%d, Wet=%d)\n",
                   PIN_SOIL_MOISTURE_ADC, SOIL_ADC_DRY, SOIL_ADC_WET);
 }
 
@@ -84,33 +89,25 @@ void scanI2CBus() {
         uint8_t err = Wire.endTransmission();
         if (err == 0) {
             Serial.printf("  -> Found I2C device at 0x%02X", addr);
-            if (addr == 0x23 || addr == 0x5C) Serial.print(" (BH1750 Light Sensor)");
-            else if (addr == 0x3C || addr == 0x3D) Serial.print(" (OLED SSD1306)");
+            if (addr == 0x3C || addr == 0x3D) Serial.print(" (OLED SSD1306)");
             else if (addr == 0x38) Serial.print(" (AHT20/DHT20)");
+            else if (addr == 0x23 || addr == 0x5C) Serial.print(" (BH1750)");
             Serial.println();
             found++;
         }
     }
     if (found == 0) {
-        Serial.println("  -> No I2C devices found (check SDA/SCL pins & 3.3V power).");
-    } else if (!g_bh1750Ready) {
-        g_bh1750Ready = lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE, 0x23, &Wire) ||
-                        lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE, 0x5C, &Wire);
+        Serial.println("  -> No I2C devices connected (normal if OLED is not attached).");
     }
 }
 
 static bool tryReadSHT20Mode(uint8_t mode, float& temp, float& hum, uint8_t& errOut) {
-    // Flush any leftover bytes before issuing Modbus query
     while (RS485Serial.available()) RS485Serial.read();
 
-    uint8_t res;
-    if (mode == 1) {
-        // Standard XY-MD02 / SHT20 RS485: FC 0x04 Input Registers 0x0001 (Temp), 0x0002 (Hum)
-        res = sht20Node.readInputRegisters(0x0001, 2);
-    } else {
-        // Alternate SHT20 RS485 firmware: FC 0x03 Holding Registers 0x0000 (Hum/Temp)
-        res = sht20Node.readHoldingRegisters(0x0000, 2);
-    }
+    uint8_t res = (mode == 1)
+        ? sht20Node.readInputRegisters(0x0001, 2)
+        : sht20Node.readHoldingRegisters(0x0000, 2);
+
     errOut = res;
     if (res != ModbusMaster::ku8MBSuccess) {
         return false;
@@ -124,7 +121,6 @@ static bool tryReadSHT20Mode(uint8_t mode, float& temp, float& hum, uint8_t& err
         t = r0 / 10.0f;
         h = r1 / 10.0f;
     } else {
-        // Some FC03 SHT20 sensors put Humidity at 0x0000 and Temp at 0x0001
         float cand_t0 = r0 / 10.0f;
         float cand_h1 = r1 / 10.0f;
         float cand_h0 = static_cast<uint16_t>(r0) / 10.0f;
@@ -172,7 +168,15 @@ void runSHT20Diagnostic() {
         Serial.println();
         delay(120);
     }
-    Serial.println("  Tip: If all return ResponseTimedOut(0xE2): check SHT20 5V power, common GND, swap A+/B-, or swap RX/TX.");
+}
+
+static int readAveragedAdc(int pin) {
+    long sum = 0;
+    for (int i = 0; i < 10; i++) {
+        sum += analogRead(pin);
+        delay(2);
+    }
+    return static_cast<int>(sum / 10);
 }
 
 SensorReading readAllSensors() {
@@ -201,25 +205,18 @@ SensorReading readAllSensors() {
     r.modbus_err = err;
     if (r.sht20_ok) r.sensor_status |= (1 << 0);
 
-    // 2. BH1750 Light Sensor (I2C) — only read if detected at boot (avoids I2C error spam when unplugged)
-    if (g_bh1750Ready) {
-        float lx = lightMeter.readLightLevel();
-        if (lx >= 0.0f) {
-            r.bh1750_ok = true;
-            r.lux = lx;
-            r.sensor_status |= (1 << 1);
-        }
-    }
+    // 2. OhStem Light Sensor GL5528 (Grove Analog A1 = GPIO2)
+    r.light_raw = readAveragedAdc(PIN_LIGHT_ADC);
+    int lightPct = map(r.light_raw, LIGHT_ADC_DARK, LIGHT_ADC_BRIGHT, 0, 100);
+    r.light_pct = static_cast<uint8_t>(constrain(lightPct, 0, 100));
+    r.lux = r.light_pct * 10.0f; // 0-1000 relative scale for dashboard/telemetry
+    r.light_ok = true;
+    r.sensor_status |= (1 << 1);
 
-    // 3. Capacitive Soil Moisture Sensor (10-sample average)
-    long sum = 0;
-    for (int i = 0; i < 10; i++) {
-        sum += analogRead(PIN_SOIL_MOISTURE_ADC);
-        delay(2);
-    }
-    r.soil_raw = static_cast<int>(sum / 10);
-    int pct = map(r.soil_raw, SOIL_ADC_DRY, SOIL_ADC_WET, 0, 100);
-    r.soil_pct = static_cast<uint8_t>(constrain(pct, 0, 100));
+    // 3. Capacitive Soil Moisture Sensor v1.2 (Grove Analog A0 = GPIO1)
+    r.soil_raw = readAveragedAdc(PIN_SOIL_MOISTURE_ADC);
+    int soilPct = map(r.soil_raw, SOIL_ADC_DRY, SOIL_ADC_WET, 0, 100);
+    r.soil_pct = static_cast<uint8_t>(constrain(soilPct, 0, 100));
     r.soil_ok = true;
     r.sensor_status |= (1 << 2);
 
@@ -236,12 +233,9 @@ void printSensorReading(const SensorReading& r) {
                       modbusErrorName(r.modbus_err));
     }
 
-    if (r.bh1750_ok) {
-        Serial.printf("[I2C BH1750     ] OK          | Light: %.1f lx\n", r.lux);
-    } else {
-        Serial.println("[I2C BH1750     ] NOT FOUND   — press 'i' for I2C scan");
-    }
+    Serial.printf("[ADC Light GL5528] OK         | Light: %u%% (raw=%d | ~%.0f lx)\n",
+                  r.light_pct, r.light_raw, r.lux);
 
-    Serial.printf("[ADC Soil v1.2  ] OK          | Moisture: %u%% (raw=%d | cal Dry=%d Wet=%d)\n",
+    Serial.printf("[ADC Soil v1.2   ] OK         | Moisture: %u%% (raw=%d | cal Dry=%d Wet=%d)\n",
                   r.soil_pct, r.soil_raw, SOIL_ADC_DRY, SOIL_ADC_WET);
 }
