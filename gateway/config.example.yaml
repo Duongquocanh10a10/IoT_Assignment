@@ -1,0 +1,31 @@
+# ==============================================================================
+# Copy to `config.yaml` to customize runtime behavior.
+# ==============================================================================
+
+gateway:
+  name: "Greenhouse_PC_Gateway"
+  sqlite_db_path: "data/greenhouse.db"
+  event_snapshot_dir: "data/events"
+  benchmark_csv_path: "../benchmarks/raw/gateway_metrics.csv"
+
+devices:
+  field_node:
+    coreiot_device_name: "Greenhouse_Node1"
+    device_type: "GreenhouseFieldNode"
+    node_id: 1
+  vision_node:
+    coreiot_device_name: "Greenhouse_CamNode"
+    device_type: "GreenhouseVisionNode"
+    capture_interval_sec: 2.0
+
+thresholds:
+  temp_high_c: 35.0
+  hum_low_pct: 40.0
+  soil_low_pct: 40
+  lux_low: 200.0
+  ai_alert_confidence: 0.65
+
+event_recording:
+  enabled: true
+  cooldown_sec: 15
+  save_annotated_image: true

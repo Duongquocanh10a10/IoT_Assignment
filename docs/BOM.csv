@@ -1,0 +1,19 @@
+STT,Nhom,Thiet_bi_Linh_kien,Giao_tiep_Thong_so,So_luong,Trang_thai,Don_gia_VND,Thanh_tien_VND,Vai_tro_Ghi_chu
+1,Da co san,YoloUNO (ESP32-S3),Wi-Fi / ESP-NOW / UART / I2C / ADC,1,Da co (muon Lab),0,0,Node 1 Field Node (T02 T06 T07)
+2,Da co san,ESP32-S3 DevKit co Camera (OV2640),Wi-Fi / ESP-NOW / USB-UART,1,Da co,0,0,Node 2 Vision & ESP-NOW Bridge (T06 T09)
+3,Da co san,Cam bien cong nghiep Nhiet do - Do am SHT20,Modbus RTU RS485,1,Da co,0,0,Cam bien chinh nha kinh (T02)
+4,Da co san,Laptop / PC ca nhan,USB-UART / Wi-Fi,1,Da co,0,0,IoT Gateway PC + AI + Web + LLM (T08 T09 T10 T15 N01 N06)
+5,Can mua bat buoc,Mach chuyen UART TTL - RS485 tu dong (XY-017 / XY-485),UART 3.3V-5V <-> RS485,1,Can mua,30000,30000,Chon loai Auto-direction khong can chan DE/RE
+6,Can mua bat buoc,Adapter nguon 12V 1A-2A + Jack DC cai ra Domino,DC 12V cho SHT20 RS485,1,Can mua,55000,55000,Kiem tra tem dien ap SHT20 truoc khi mua
+7,Can mua bat buoc,Cam bien do am dat dien dung v1.2 (Capacitive),Analog 3.3V-5V,1,Can mua,30000,30000,Chon ban v1.2 mau den chong an mon
+8,Can mua bat buoc,Cam bien cuong do anh sang BH1750 (GY-302),I2C 3.3V-5V,1,Can mua,30000,30000,Do Lux cho nha kinh
+9,Can mua bat buoc,Module Relay 2 kenh 5V (opto cach ly),Digital GPIO + 5V,1,Can mua,35000,35000,CH1: Bom nuoc; CH2: Quat thong gio
+10,Can mua bat buoc,May bom chim mini 5V + 1m ong silicon,DC 5V (qua Relay CH1),1,Can mua,40000,40000,Khong chay kho qua 10s
+11,Can mua bat buoc,Quat tan nhiet mini 5V (40x40mm / 50x50mm),DC 5V (qua Relay CH2),1,Can mua,25000,25000,Tu dong bat khi nhiet do > 35C
+12,Can mua bat buoc,Coi Buzzer chu dong 5V (Active Buzzer),Digital GPIO,1,Can mua,10000,10000,Canh bao am thanh tai cho
+13,Can mua bat buoc,Adapter nguon 5V 2A + Jack DC cai ra Domino,DC 5V 2A nguon tai rieng,1,Can mua,45000,45000,Tach nguon Relay/Bom/Quat khoi USB ESP32-S3
+14,Can mua bat buoc,Breadboard 830 lo + Day Jumper (D-D / D-C / C-C),Phu kien dau noi,1,Can mua,45000,45000,Lap mach gon de mang len lop demo
+15,Can mua bat buoc,Cap USB Type-C truyen du lieu (1m),USB Data,2,Can mua,25000,50000,Bo qua neu da du 2 cap truyen data tot
+16,Tuy chon,Man hinh OLED 0.96 inch SSD1306,I2C,1,Tuy chon,50000,50000,Hien thi IP Webserver T07 va nhiet/am tai cho
+17,Tuy chon,Chau cay nho + Khung mo hinh nha kinh mini,Vat tu demo,1,Tuy chon,60000,60000,Phuc vu quay video demo va test AI Camera
+18,Tuy chon,Mach ha ap Mini360 / LM2596 (12V -> 5V),Nguon DC-DC,1,Tuy chon,20000,20000,Gop nguon 12V va 5V vao 1 adapter duy nhat
