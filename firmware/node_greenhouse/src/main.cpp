@@ -318,7 +318,6 @@ void loop() {
     }
 
     if (g_autoPoll && (millis() - g_lastPollMs >= TELEMETRY_INTERVAL_MS)) {
-        g_lastPollMs = millis();
         g_latestReading = readAllSensors();
         runLocalAutoFailsafe(g_latestReading);
         printSensorReading(g_latestReading);
@@ -329,5 +328,6 @@ void loop() {
                       ok ? "YES" : "NO",
                       static_cast<unsigned long>(st.tx_ok),
                       static_cast<unsigned long>(st.tx_fail));
+        g_lastPollMs = millis();
     }
 }

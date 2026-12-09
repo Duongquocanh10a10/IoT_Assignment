@@ -1,6 +1,5 @@
 #include "sensors.h"
 #include <Wire.h>
-#include <ModbusMaster.h>
 
 #if __has_include("config.h")
   #include "config.h"
@@ -20,46 +19,120 @@
 #endif
 
 static HardwareSerial RS485Serial(1);
-static ModbusMaster sht20Node;
-static uint8_t g_preferredShtMode = 0; // 0=auto-detect, 1=FC04@0x0001, 2=FC03@0x0000
+static uint8_t  g_preferredShtMode  = 1;     // SHT20 XY-MD02 verified: mode 1 = FC04 @ 0x0001
+static uint8_t  g_shtConsecFails    = 0;
+static uint32_t g_shtRetryAfterMs   = 0;
+
+static constexpr uint8_t  MB_OK              = 0x00;
+static constexpr uint8_t  MB_ILLEGAL_FUNC    = 0x01;
+static constexpr uint8_t  MB_ILLEGAL_ADDR    = 0x02;
+static constexpr uint8_t  MB_ILLEGAL_VAL     = 0x03;
+static constexpr uint8_t  MB_SLAVE_FAIL      = 0x04;
+static constexpr uint8_t  MB_INVALID_SLAVE   = 0xE0;
+static constexpr uint8_t  MB_INVALID_FUNC    = 0xE1;
+static constexpr uint8_t  MB_TIMEOUT         = 0xE2;
+static constexpr uint8_t  MB_INVALID_CRC     = 0xE3;
+static constexpr uint16_t MB_TIMEOUT_MS      = 180; // SHT20 replies in ~25ms; avoids 2s loop stall
+
+static uint16_t modbusCrc16(const uint8_t* buf, size_t len) {
+    uint16_t crc = 0xFFFF;
+    for (size_t i = 0; i < len; i++) {
+        crc ^= buf[i];
+        for (int b = 0; b < 8; b++) {
+            if (crc & 0x0001) crc = (crc >> 1) ^ 0xA001;
+            else crc >>= 1;
+        }
+    }
+    return crc;
+}
+
+static uint8_t modbusRead2Regs(uint8_t slaveId, uint8_t fc, uint16_t startReg,
+                               uint16_t& reg0, uint16_t& reg1, uint16_t timeoutMs = MB_TIMEOUT_MS) {
+    while (RS485Serial.available()) RS485Serial.read();
+
+    uint8_t req[8];
+    req[0] = slaveId;
+    req[1] = fc;
+    req[2] = static_cast<uint8_t>(startReg >> 8);
+    req[3] = static_cast<uint8_t>(startReg & 0xFF);
+    req[4] = 0x00;
+    req[5] = 0x02; // 2 registers (Temp + Hum)
+    uint16_t crc = modbusCrc16(req, 6);
+    req[6] = static_cast<uint8_t>(crc & 0xFF);
+    req[7] = static_cast<uint8_t>(crc >> 8);
 
 #if PIN_RS485_DE_RE >= 0
-static void preTransmission() {
     digitalWrite(PIN_RS485_DE_RE, HIGH);
     delayMicroseconds(50);
-}
-static void postTransmission() {
+#endif
+    RS485Serial.write(req, sizeof(req));
     RS485Serial.flush();
+#if PIN_RS485_DE_RE >= 0
     delayMicroseconds(50);
     digitalWrite(PIN_RS485_DE_RE, LOW);
-}
 #endif
+
+    // Expected normal frame: [slave, fc, byteCount=4, hi0, lo0, hi1, lo1, crcLo, crcHi] = 9 bytes
+    // Exception frame:       [slave, fc|0x80, excCode, crcLo, crcHi] = 5 bytes
+    uint8_t rx[16];
+    size_t idx = 0;
+    uint32_t t0 = millis();
+    uint32_t lastByteMs = t0;
+
+    while ((millis() - t0) < timeoutMs && idx < sizeof(rx)) {
+        if (RS485Serial.available()) {
+            rx[idx++] = static_cast<uint8_t>(RS485Serial.read());
+            lastByteMs = millis();
+            if (idx >= 9) break;
+            if (idx == 5 && (rx[1] == (fc | 0x80))) break;
+        } else {
+            if (idx > 0 && (millis() - lastByteMs) > 25) break;
+            delay(1);
+        }
+    }
+
+    if (idx < 5) return MB_TIMEOUT;
+    if (rx[0] != slaveId) return MB_INVALID_SLAVE;
+
+    if (rx[1] == (fc | 0x80)) {
+        uint16_t rxCrc = static_cast<uint16_t>(rx[3]) | (static_cast<uint16_t>(rx[4]) << 8);
+        if (modbusCrc16(rx, 3) != rxCrc) return MB_INVALID_CRC;
+        return rx[2]; // Modbus exception code (0x01..0x04)
+    }
+
+    if (rx[1] != fc) return MB_INVALID_FUNC;
+    if (idx < 9 || rx[2] != 4) return MB_TIMEOUT;
+
+    uint16_t rxCrc = static_cast<uint16_t>(rx[7]) | (static_cast<uint16_t>(rx[8]) << 8);
+    if (modbusCrc16(rx, 7) != rxCrc) return MB_INVALID_CRC;
+
+    reg0 = (static_cast<uint16_t>(rx[3]) << 8) | rx[4];
+    reg1 = (static_cast<uint16_t>(rx[5]) << 8) | rx[6];
+    return MB_OK;
+}
 
 static const char* modbusErrorName(uint8_t code) {
     switch (code) {
-        case ModbusMaster::ku8MBSuccess:               return "OK";
-        case ModbusMaster::ku8MBIllegalFunction:       return "IllegalFunction(0x01)";
-        case ModbusMaster::ku8MBIllegalDataAddress:    return "IllegalDataAddress(0x02)";
-        case ModbusMaster::ku8MBIllegalDataValue:      return "IllegalDataValue(0x03)";
-        case ModbusMaster::ku8MBSlaveDeviceFailure:    return "SlaveDeviceFailure(0x04)";
-        case ModbusMaster::ku8MBInvalidSlaveID:        return "InvalidSlaveID(0xE0)";
-        case ModbusMaster::ku8MBInvalidFunction:       return "InvalidFunction(0xE1)";
-        case ModbusMaster::ku8MBResponseTimedOut:      return "ResponseTimedOut(0xE2)";
-        case ModbusMaster::ku8MBInvalidCRC:            return "InvalidCRC(0xE3)";
-        default:                                       return "UnknownError";
+        case MB_OK:            return "OK";
+        case MB_ILLEGAL_FUNC:  return "IllegalFunction(0x01)";
+        case MB_ILLEGAL_ADDR:  return "IllegalDataAddress(0x02)";
+        case MB_ILLEGAL_VAL:   return "IllegalDataValue(0x03)";
+        case MB_SLAVE_FAIL:    return "SlaveDeviceFailure(0x04)";
+        case MB_INVALID_SLAVE: return "InvalidSlaveID(0xE0)";
+        case MB_INVALID_FUNC:  return "InvalidFunction(0xE1)";
+        case MB_TIMEOUT:       return "ResponseTimedOut(0xE2)";
+        case MB_INVALID_CRC:   return "InvalidCRC(0xE3)";
+        default:               return "UnknownError";
     }
 }
 
 void initSensors() {
     // 1. RS485 UART1 for industrial SHT20 Modbus RTU (T02)
     RS485Serial.begin(SHT20_MODBUS_BAUDRATE, SERIAL_8N1, PIN_RS485_RX, PIN_RS485_TX);
-    sht20Node.begin(SHT20_MODBUS_SLAVE_ID, RS485Serial);
 
 #if PIN_RS485_DE_RE >= 0
     pinMode(PIN_RS485_DE_RE, OUTPUT);
     digitalWrite(PIN_RS485_DE_RE, LOW);
-    sht20Node.preTransmission(preTransmission);
-    sht20Node.postTransmission(postTransmission);
 #endif
 
     // 2. I2C bus (reserved for optional OLED SSD1306)
@@ -115,19 +188,18 @@ void scanAdcPins() {
 }
 
 static bool tryReadSHT20Mode(uint8_t mode, float& temp, float& hum, uint8_t& errOut) {
-    while (RS485Serial.available()) RS485Serial.read();
-
+    uint16_t raw0 = 0, raw1 = 0;
     uint8_t res = (mode == 1)
-        ? sht20Node.readInputRegisters(0x0001, 2)
-        : sht20Node.readHoldingRegisters(0x0000, 2);
+        ? modbusRead2Regs(SHT20_MODBUS_SLAVE_ID, 0x04, 0x0001, raw0, raw1)
+        : modbusRead2Regs(SHT20_MODBUS_SLAVE_ID, 0x03, 0x0000, raw0, raw1);
 
     errOut = res;
-    if (res != ModbusMaster::ku8MBSuccess) {
+    if (res != MB_OK) {
         return false;
     }
 
-    int16_t r0 = static_cast<int16_t>(sht20Node.getResponseBuffer(0));
-    uint16_t r1 = sht20Node.getResponseBuffer(1);
+    int16_t r0 = static_cast<int16_t>(raw0);
+    uint16_t r1 = raw1;
 
     float t, h;
     if (mode == 1) {
@@ -156,30 +228,27 @@ static bool tryReadSHT20Mode(uint8_t mode, float& temp, float& hum, uint8_t& err
 }
 
 void runSHT20Diagnostic() {
+    g_shtRetryAfterMs = 0; // Reset offline backoff so next poll probes immediately
     Serial.println("\n[SHT20 Modbus Diagnostic] Testing register layouts on Slave ID " + String(SHT20_MODBUS_SLAVE_ID) + "...");
 
-    struct Probe { const char* name; bool isInput; uint16_t reg; };
+    struct Probe { const char* name; uint8_t fc; uint16_t reg; };
     const Probe probes[] = {
-        {"FC04 InputRegs @ 0x0001 (XY-MD02 standard)", true,  0x0001},
-        {"FC04 InputRegs @ 0x0000",                    true,  0x0000},
-        {"FC03 HoldRegs  @ 0x0000",                    false, 0x0000},
-        {"FC03 HoldRegs  @ 0x0001",                    false, 0x0001},
+        {"FC04 InputRegs @ 0x0001 (XY-MD02 standard)", 0x04, 0x0001},
+        {"FC04 InputRegs @ 0x0000",                    0x04, 0x0000},
+        {"FC03 HoldRegs  @ 0x0000",                    0x03, 0x0000},
+        {"FC03 HoldRegs  @ 0x0001",                    0x03, 0x0001},
     };
 
     for (const auto& p : probes) {
-        while (RS485Serial.available()) RS485Serial.read();
-        uint8_t res = p.isInput
-            ? sht20Node.readInputRegisters(p.reg, 2)
-            : sht20Node.readHoldingRegisters(p.reg, 2);
+        uint16_t v0 = 0, v1 = 0;
+        uint8_t res = modbusRead2Regs(SHT20_MODBUS_SLAVE_ID, p.fc, p.reg, v0, v1, 300);
 
         Serial.printf("  %-44s -> %s", p.name, modbusErrorName(res));
-        if (res == ModbusMaster::ku8MBSuccess) {
-            uint16_t v0 = sht20Node.getResponseBuffer(0);
-            uint16_t v1 = sht20Node.getResponseBuffer(1);
+        if (res == MB_OK) {
             Serial.printf(" | raw0=%u (%.1f), raw1=%u (%.1f)", v0, (int16_t)v0 / 10.0f, v1, v1 / 10.0f);
         }
         Serial.println();
-        delay(120);
+        delay(60);
     }
 }
 
@@ -187,7 +256,7 @@ static int readAveragedAdc(int pin) {
     long sum = 0;
     for (int i = 0; i < 10; i++) {
         sum += analogRead(pin);
-        delay(2);
+        delay(1);
     }
     return static_cast<int>(sum / 10);
 }
@@ -195,23 +264,32 @@ static int readAveragedAdc(int pin) {
 SensorReading readAllSensors() {
     SensorReading r{};
 
-    // 1. SHT20 Modbus RS485 (T02)
-    uint8_t err = 0;
-    if (g_preferredShtMode != 0) {
+    // 1. SHT20 Modbus RS485 (T02) with fast 180ms timeout + 8s offline backoff
+    //    so ESP-NOW command latency & Local Webserver stay < 20ms even if 12V is off.
+    uint8_t err = MB_TIMEOUT;
+    uint32_t now = millis();
+    bool shouldPollSht = (g_shtRetryAfterMs == 0) || (static_cast<int32_t>(now - g_shtRetryAfterMs) >= 0);
+
+    if (shouldPollSht) {
         r.sht20_ok = tryReadSHT20Mode(g_preferredShtMode, r.temperature, r.humidity, err);
-        if (r.sht20_ok) r.sht20_reg_mode = g_preferredShtMode;
-    }
-    if (!r.sht20_ok) {
-        if (tryReadSHT20Mode(1, r.temperature, r.humidity, err)) {
-            r.sht20_ok = true;
-            r.sht20_reg_mode = 1;
-            g_preferredShtMode = 1;
+        if (r.sht20_ok) {
+            r.sht20_reg_mode = g_preferredShtMode;
         } else {
-            delay(80);
-            if (tryReadSHT20Mode(2, r.temperature, r.humidity, err)) {
+            uint8_t altMode = (g_preferredShtMode == 1) ? 2 : 1;
+            if (tryReadSHT20Mode(altMode, r.temperature, r.humidity, err)) {
                 r.sht20_ok = true;
-                r.sht20_reg_mode = 2;
-                g_preferredShtMode = 2;
+                r.sht20_reg_mode = altMode;
+                g_preferredShtMode = altMode;
+            }
+        }
+
+        if (r.sht20_ok) {
+            g_shtConsecFails = 0;
+            g_shtRetryAfterMs = 0;
+        } else {
+            g_shtConsecFails++;
+            if (g_shtConsecFails >= 2) {
+                g_shtRetryAfterMs = millis() + 8000UL;
             }
         }
     }
