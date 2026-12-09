@@ -46,9 +46,9 @@ bool initCameraModule() {
     if (psramFound()) {
         config.frame_size   = CAM_DEFAULT_FRAMESIZE;
         config.jpeg_quality = CAM_DEFAULT_QUALITY;
-        config.fb_count     = 2;
+        config.fb_count     = 1;
         config.fb_location  = CAMERA_FB_IN_PSRAM;
-        config.grab_mode    = CAMERA_GRAB_LATEST;
+        config.grab_mode    = CAMERA_GRAB_WHEN_EMPTY;
     } else {
         Serial.println("[Camera] WARNING: PSRAM not detected! Falling back to QVGA in DRAM.");
         config.frame_size   = FRAMESIZE_QVGA;

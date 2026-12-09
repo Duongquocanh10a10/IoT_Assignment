@@ -20,6 +20,7 @@ BaoCaoMau_BaiTapLon_IoT*.docx
 .vscode/launch.json
 .vscode/ipch
 *.bin
+!firmware/node_vision_bridge/bootloader/bootloader_esp32s3_xmc.bin
 *.elf
 
 # Python & Virtual Environments

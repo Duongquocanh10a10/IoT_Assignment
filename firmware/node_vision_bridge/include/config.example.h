@@ -28,7 +28,7 @@ static const uint8_t FIELD_NODE_MAC_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xF
 // 5. Camera quality defaults (VGA 640x480 is optimal for YOLOv8n & low Wi-Fi airtime)
 #define CAM_DEFAULT_FRAMESIZE   FRAMESIZE_VGA
 #define CAM_DEFAULT_QUALITY     12       // 10 = higher quality, 20 = smaller file
-#define CAM_XCLK_FREQ_HZ        16000000 // Stable across OV3660, OV5660, OV2640
+#define CAM_XCLK_FREQ_HZ        10000000 // 10MHz is rock-solid for OV5640 / OV3660 / OV2640 on ESP32-S3
 
 // 6. Camera DVP pinout for ESP32-S3 N16R8 CAM (16MB Flash, 8MB OPI PSRAM)
 //    Matches CAMERA_MODEL_ESP32S3_EYE / Freenove ESP32-S3 WROOM CAM layout.
