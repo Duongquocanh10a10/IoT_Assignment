@@ -2,42 +2,51 @@
 #include <stdint.h>
 
 // ==============================================================================
-// Copy this file to `config.h` and fill in your local credentials.
+// Copy this file to `config.h` and fill in your local settings.
 // NEVER commit `config.h` to GitHub.
 // ==============================================================================
 
-// 1. Wi-Fi (MUST be the same Wi-Fi network/channel as Node 2 Vision Bridge)
+// 1. Wi-Fi (Stage 2+ — MUST match Node 2 Vision Bridge for ESP-NOW channel sync)
 #define WIFI_SSID               "YOUR_WIFI_SSID"
 #define WIFI_PASSWORD           "YOUR_WIFI_PASSWORD"
 
-// 2. ESP-NOW Peer MAC Address (MAC of Node 2 - ESP32-S3 Vision Bridge)
-// Run Stage 1 MAC print sketch on Node 2 to obtain this value.
+// 2. ESP-NOW Peer MAC Address (MAC of Node 2 - ESP32-S3 N16R8 CAM)
+// Obtained from Node 2 Serial Monitor during Stage 1 bring-up.
 static const uint8_t BRIDGE_MAC_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
-// 3. Pinout Mapping on YoloUNO (ESP32-S3) — verify against your board silkscreen
-#define PIN_RS485_RX            18   // UART1 RX <- RS485 TXD
-#define PIN_RS485_TX            17   // UART1 TX -> RS485 RXD
-// #define PIN_RS485_DE_RE      -1   // Set GPIO pin only if using manual MAX485 (not auto-direction)
+// 3. Pinout Mapping on OhStem YoloUNO (ESP32-S3)
+//    Arduino header reference: A0=GPIO1, D2=GPIO5, D3=GPIO6, D4=GPIO7,
+//    D5=GPIO8, D6=GPIO9, D7=GPIO10, I2C SDA=GPIO11, SCL=GPIO12,
+//    NeoPixel=GPIO45, LED_BUILTIN(D13)=GPIO48.
+#define PIN_RS485_RX            18   // UART1 RX <- RS485 module TXD
+#define PIN_RS485_TX            17   // UART1 TX -> RS485 module RXD
+#define PIN_RS485_DE_RE         -1   // -1 for auto-direction XY-017/XY-485; set GPIO if manual MAX485
 
-#define PIN_I2C_SDA             11   // BH1750 / OLED SDA (check YoloUNO Grove I2C pins)
-#define PIN_I2C_SCL             12   // BH1750 / OLED SCL
+#define PIN_I2C_SDA             11   // YoloUNO Grove I2C SDA (BH1750 / OLED)
+#define PIN_I2C_SCL             12   // YoloUNO Grove I2C SCL (BH1750 / OLED)
 
-#define PIN_SOIL_MOISTURE_ADC   1    // Analog input from Capacitive Soil Sensor v1.2
-#define PIN_RELAY_PUMP          5    // Relay CH1: Water Pump
-#define PIN_RELAY_FAN           6    // Relay CH2: Cooling Fan
-#define PIN_BUZZER              7    // Active Buzzer
-#define PIN_NEOPIXEL            45   // Onboard RGB LED on YoloUNO (verify silkscreen)
+#define PIN_SOIL_MOISTURE_ADC   1    // A0 (ADC1_CH0 — safe with Wi-Fi active)
+#define PIN_RELAY_PUMP          5    // D2 -> Relay CH1 (Water Pump)
+#define PIN_RELAY_FAN           6    // D3 -> Relay CH2 (Cooling Fan)
+#define PIN_BUZZER              7    // D4 -> Active Buzzer 5V
+#define PIN_NEOPIXEL            45   // Onboard RGB NeoPixel on YoloUNO (48 on generic DevKitC)
+#define PIN_LED_BUILTIN         48   // D13 onboard status LED on YoloUNO
 
-// 4. SHT20 Modbus RS485 Configuration (T02)
+// Set to 1 if your 2-channel 5V relay module is Active-LOW (most opto-isolated modules)
+#define RELAY_ACTIVE_LOW        1
+
+// 4. SHT20 Industrial Modbus RS485 Configuration (T02) — Power: DC 5V-30V
 #define SHT20_MODBUS_SLAVE_ID   1
 #define SHT20_MODBUS_BAUDRATE   9600
 
-// 5. Capacitive Soil Moisture Calibration (measure in dry air vs submerged water)
+// 5. Capacitive Soil Moisture v1.2 Calibration
+// Measure `soil_raw` in Stage 1: dry in open air vs submerged in water
 #define SOIL_ADC_DRY            3200
 #define SOIL_ADC_WET            1400
 
 // 6. Sampling & Safety Defaults
-#define TELEMETRY_INTERVAL_MS   5000
+#define TELEMETRY_INTERVAL_MS   3000
+#define MAX_PUMP_RUN_SEC        15   // Hardware failsafe so 5V submersible pump never runs dry
 #define LOCAL_WEBSERVER_PORT    80
 #define DEFAULT_TEMP_HIGH_C     35.0f
 #define DEFAULT_SOIL_LOW_PCT    40
