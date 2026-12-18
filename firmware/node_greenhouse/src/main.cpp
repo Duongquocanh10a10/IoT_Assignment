@@ -5,6 +5,7 @@
 #include "actuators.h"
 #include "espnow_node.h"
 #include "local_webserver.h"
+#include "tft_display.h"
 
 #if __has_include("config.h")
   #include "config.h"
@@ -30,10 +31,22 @@
 
 static bool g_autoPoll = true;
 static uint32_t g_lastPollMs = 0;
+static uint32_t g_lastTftSyncMs = 0;
 static uint32_t g_lastAutoPumpMs = 0;
 static SensorReading g_latestReading{};
 static uint8_t g_mode = MODE_AUTO;
 static ControlThresholds g_thresholds = {DEFAULT_TEMP_HIGH_C, DEFAULT_SOIL_LOW_PCT};
+
+static String getActiveIpString() {
+    return (WiFi.status() == WL_CONNECTED)
+        ? WiFi.localIP().toString()
+        : WiFi.softAPIP().toString();
+}
+
+static void syncTftScreen(bool forceRedraw = false) {
+    updateTftDisplay(g_latestReading, getActuatorState(), g_mode,
+                     g_thresholds, getEspNowStats(), getActiveIpString(), forceRedraw);
+}
 
 static void printMacAddress() {
     uint8_t mac[6];
@@ -87,8 +100,9 @@ static void initWiFiForEspNow() {
 }
 
 static void onLocalControlChanged() {
-    // Push immediate telemetry snapshot over ESP-NOW when user toggles locally
+    // Push immediate telemetry snapshot over ESP-NOW & sync TFT when user toggles locally
     sendTelemetryPacket(g_latestReading, g_mode);
+    syncTftScreen();
 }
 
 static void runLocalAutoFailsafe(const SensorReading& r) {
@@ -151,6 +165,7 @@ static void processEspNowCommand(const CommandPacket& cmd) {
     bool ackOk = sendAckPacket(cmd.cmd_id, status, g_mode);
     Serial.printf("[ESP-NOW TX ACK] cmd_id=%lu | status=%u | sent=%s\n",
                   static_cast<unsigned long>(cmd.cmd_id), status, ackOk ? "OK" : "FAIL");
+    syncTftScreen();
 }
 
 static void printNetworkAndEspNow() {
@@ -188,6 +203,7 @@ static void printHelp() {
     Serial.println("  [b] ESP-NOW burst test (send 20 packets to measure packet loss)");
     Serial.println("  [o] Toggle AUTO / MANUAL mode (currently " + String(g_mode == MODE_AUTO ? "AUTO" : "MANUAL") + ")");
     Serial.println("  [d] SHT20 Modbus RS485 diagnostic | [i] I2C scan | [p] ADC A0-A3 scan");
+    Serial.println("  [t] Cycle TFT ST7735 color/tab profile (BLACK/GREEN/RED)");
     Serial.println("  [m] Print Node 1 MAC address");
     Serial.println("  [1] Pump (10s) | [2] Fan | [3] Buzzer | [4] RGB LED | [0] ALL OFF");
     Serial.println("==================================================================");
@@ -232,6 +248,11 @@ static void handleSerialCommand(char c) {
         case 'p':
         case 'P':
             scanAdcPins();
+            break;
+        case 't':
+        case 'T':
+            cycleTftTabProfile();
+            syncTftScreen(true);
             break;
         case 'm':
         case 'M':
@@ -283,7 +304,9 @@ void setup() {
     Serial.println("============================================================");
 
     initActuators();
+    initTftDisplay();
     initSensors();
+    showTftBootStatus("Connecting WiFi...", "Joining Bridge AP");
     initWiFiForEspNow();
     printMacAddress();
     initEspNowNode();
@@ -298,7 +321,9 @@ void setup() {
     g_latestReading = readAllSensors();
     printSensorReading(g_latestReading);
     sendTelemetryPacket(g_latestReading, g_mode);
+    syncTftScreen(true);
     g_lastPollMs = millis();
+    g_lastTftSyncMs = millis();
 }
 
 void loop() {
@@ -314,6 +339,7 @@ void loop() {
         char c = static_cast<char>(Serial.read());
         if (c != '\n' && c != '\r') {
             handleSerialCommand(c);
+            syncTftScreen();
         }
     }
 
@@ -328,6 +354,12 @@ void loop() {
                       ok ? "YES" : "NO",
                       static_cast<unsigned long>(st.tx_ok),
                       static_cast<unsigned long>(st.tx_fail));
+        syncTftScreen();
         g_lastPollMs = millis();
+    }
+
+    if (millis() - g_lastTftSyncMs >= 250) {
+        g_lastTftSyncMs = millis();
+        syncTftScreen();
     }
 }

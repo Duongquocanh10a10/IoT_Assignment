@@ -39,6 +39,16 @@ static const uint8_t BRIDGE_MAC_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 #define PIN_NEOPIXEL            48   // Onboard RGB NeoPixel on OhStem YoloUNO (per official AITT-VN pins_arduino.h)
 #define PIN_LED_BUILTIN         48   // Onboard status LED on YoloUNO
 
+// TFT SPI 1.8" 128x160 (ST7735) — uses free pins D5, D6, D7, D10, D11, D12
+#define TFT_ENABLED             1
+#define PIN_TFT_SCK             8    // D5  (GPIO8)  -> TFT SCK / SCL
+#define PIN_TFT_MOSI            9    // D6  (GPIO9)  -> TFT SDA / MOSI
+#define PIN_TFT_RST             10   // D7  (GPIO10) -> TFT RES / RST
+#define PIN_TFT_DC              21   // D10 (GPIO21) -> TFT DC / A0 / RS
+#define PIN_TFT_CS              38   // D11 (GPIO38) -> TFT CS
+#define PIN_TFT_BLK             47   // D12 (GPIO47) -> TFT BLK / LED (or wire directly to 3V3)
+#define TFT_ROTATION            1    // 1 = Landscape 160x128 (use 3 to rotate 180 deg)
+
 // Set to 1 if your 2-channel 5V relay module is Active-LOW (most opto-isolated modules)
 #define RELAY_ACTIVE_LOW        1
 
