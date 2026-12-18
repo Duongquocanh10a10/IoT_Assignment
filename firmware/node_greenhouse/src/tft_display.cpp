@@ -53,7 +53,7 @@ static constexpr uint16_t COL_DIM       = 0x6B4D; // Offline / muted
 static Adafruit_ST7735 g_tft(PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_MOSI, PIN_TFT_SCK, PIN_TFT_RST);
 static bool g_tftReady = false;
 static bool g_layoutDrawn = false;
-static uint8_t g_tabProfileIdx = 0; // 0=BLACKTAB, 1=GREENTAB, 2=REDTAB, 3=ST7735B
+static uint8_t g_tabProfileIdx = 3; // 3=ST7735B (default per module spec), 0=BLACKTAB, 1=GREENTAB, 2=REDTAB
 
 // Cached strings/states for zero-flicker incremental redraw
 struct TftCache {
@@ -106,7 +106,6 @@ static void applyTabInit(uint8_t profileIdx) {
 
     g_tft.setRotation(TFT_ROTATION);
     g_tft.setTextWrap(false);
-    g_tft.fillScreen(COL_BG);
     g_layoutDrawn = false;
     g_cache.valid = false;
 
