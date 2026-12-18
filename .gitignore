@@ -34,9 +34,12 @@ env/
 
 # Local SQLite databases, captured event images & benchmark raw logs
 gateway/data/*.db
+gateway/data/*.db-wal
+gateway/data/*.db-shm
 gateway/data/events/*.jpg
 gateway/data/events/*.mp4
 benchmarks/raw/*.csv
+benchmarks/raw/*.json
 
 # Large AI datasets & raw model weights (keep best small exported model or link Drive)
 ai/datasets/
