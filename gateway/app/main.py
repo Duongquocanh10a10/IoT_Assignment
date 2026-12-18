@@ -1,4 +1,4 @@
-"""Smart Greenhouse Local IoT Gateway (Stage 3: T08, T15 + SQLite N06 foundation).
+"""Smart Greenhouse Local IoT Gateway (Stages 3–4: T08, T09, T10, T15, N06).
 
 Run with:
     cd gateway
@@ -15,15 +15,16 @@ from pathlib import Path
 from typing import Any
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from app.config import GATEWAY_ROOT, GatewaySettings, load_settings
 from app.coreiot.client import CoreIOTGatewayClient
 from app.serial_bridge.bridge import SerialBridge
 from app.storage.database import GreenhouseDatabase
+from app.vision.engine import VisionEngine
 
 logging.basicConfig(
     level=logging.INFO,
@@ -39,19 +40,19 @@ class ControlRequest(BaseModel):
     target_node: int = Field(1, ge=1, le=255)
 
 
+class VisionConfigRequest(BaseModel):
+    source: str | None = Field(None, description="esp32_cam | webcam | paused")
+    capture_url: str | None = None
+    capture_interval_sec: float | None = Field(None, ge=0.5, le=30.0)
+
+
 class GatewayRuntime:
-    """Coordinates SerialBridge (Node 2), CoreIOT MQTT Gateway (T15), SQLite & WS clients."""
+    """Coordinates SerialBridge (Node 2), CoreIOT MQTT Gateway (T15), Vision (T09), SQLite (N06) & WS."""
 
     def __init__(self, settings: GatewaySettings) -> None:
         self.settings = settings
         self.db = GreenhouseDatabase(settings.sqlite_db_path, settings.event_cooldown_sec)
         self.latest_telemetry: dict[str, Any] = {}
-        self.latest_vision: dict[str, Any] = {
-            "status": "stage4_pending",
-            "ai_label": "unknown",
-            "ai_confidence": 0.0,
-            "disease_detected": False,
-        }
         self._loop: asyncio.AbstractEventLoop | None = None
         self._ws_clients: set[WebSocket] = set()
 
@@ -66,20 +67,26 @@ class GatewayRuntime:
             on_rpc=self._handle_coreiot_rpc,
             on_shared_attributes=self._handle_coreiot_attributes,
         )
+        self.vision = VisionEngine(
+            settings=settings,
+            on_result=self._on_vision_result,
+        )
 
     def start(self, loop: asyncio.AbstractEventLoop) -> None:
         self._loop = loop
         self.serial_bridge.start()
         self.coreiot.start()
+        self.vision.start()
         self.db.insert_event(
             source="GATEWAY",
             event_type="GATEWAY_STARTED",
             severity="INFO",
-            summary=f"Gateway started on {self.settings.serial_port} -> CoreIOT {self.settings.coreiot_host}",
+            summary=f"Gateway started on {self.settings.serial_port} -> CoreIOT {self.settings.coreiot_host} (AI Vision T09 enabled)",
             payload={"serial_port": self.settings.serial_port, "coreiot_host": self.settings.coreiot_host},
         )
 
     def stop(self) -> None:
+        self.vision.stop()
         self.coreiot.stop()
         self.serial_bridge.stop()
 
@@ -111,18 +118,22 @@ class GatewayRuntime:
         # 3. Check environmental anomaly rules for local Event Recording (N06)
         temp = data.get("temp")
         if temp is not None and float(temp) > -90.0 and float(temp) >= self.settings.temp_high_c:
-            self.db.insert_event(
+            snap = self._maybe_save_latest_frame("temp_high")
+            ev_id = self.db.insert_event(
                 source="SENSOR",
                 event_type="TEMP_HIGH",
                 severity="WARNING",
                 summary=f"Nhiệt độ nhà kính cao: {temp:.1f}°C (ngưỡng {self.settings.temp_high_c}°C)",
                 payload={"temp": temp, "hum": data.get("hum"), "seq_id": data.get("seq_id")},
+                image_path=snap,
                 respect_cooldown=True,
             )
+            if ev_id:
+                self._broadcast_ws({"type": "event", "event_id": ev_id})
 
         soil = data.get("soil")
         if soil is not None and int(soil) < self.settings.soil_low_pct:
-            self.db.insert_event(
+            ev_id = self.db.insert_event(
                 source="SENSOR",
                 event_type="SOIL_DRY",
                 severity="WARNING",
@@ -130,12 +141,65 @@ class GatewayRuntime:
                 payload={"soil": soil, "pump": data.get("pump"), "seq_id": data.get("seq_id")},
                 respect_cooldown=True,
             )
+            if ev_id:
+                self._broadcast_ws({"type": "event", "event_id": ev_id})
 
         # 4. Push realtime update to WebSocket dashboard clients
         self._broadcast_ws({"type": "telemetry", "data": data})
 
+    def _maybe_save_latest_frame(self, prefix: str) -> str | None:
+        jpg = self.vision.get_latest_jpeg()
+        if not jpg:
+            return None
+        try:
+            return self.vision.save_snapshot(jpg, prefix=prefix)
+        except Exception:
+            return None
+
+    def _on_vision_result(self, result: dict[str, Any], jpeg_bytes: bytes | None) -> None:
+        # 1. Push AI Vision telemetry to CoreIOT Greenhouse_CamNode (T09 + T15)
+        self.coreiot.publish_vision_telemetry(
+            {
+                "ai_label": result.get("ai_label", "unknown"),
+                "ai_confidence": result.get("ai_confidence", 0.0),
+                "disease_detected": bool(result.get("disease_detected", False)),
+                "inference_ms": result.get("inference_ms", 0.0),
+                "green_ratio": result.get("green_ratio", 0.0),
+                "lesion_ratio": result.get("lesion_ratio", 0.0),
+                "detections_count": result.get("detections_count", 0),
+                "vision_source": result.get("source", "esp32_cam"),
+            }
+        )
+
+        # 2. Event Recording with Annotated Snapshot (N06)
+        is_disease = bool(result.get("disease_detected", False))
+        is_manual_upload = result.get("source") == "upload"
+        if is_disease or is_manual_upload:
+            snap_name = self.vision.save_snapshot(jpeg_bytes, prefix="disease" if is_disease else "scan") if jpeg_bytes else None
+            ev_type = "DISEASE_DETECTED" if is_disease else "AI_SCAN_COMPLETED"
+            severity = "CRITICAL" if is_disease else "INFO"
+            summary = (
+                f"AI phát hiện dấu hiệu bệnh lá: {result.get('ai_label')} "
+                f"({result.get('ai_confidence', 0) * 100:.0f}% | tổn thương {result.get('lesion_ratio', 0)}%)"
+                if is_disease
+                else f"Phân tích ảnh lá: {result.get('ai_label')} ({result.get('ai_confidence', 0) * 100:.0f}% | {result.get('inference_ms', 0)} ms)"
+            )
+            ev_id = self.db.insert_event(
+                source="AI_VISION",
+                event_type=ev_type,
+                severity=severity,
+                summary=summary,
+                payload={k: v for k, v in result.items() if k != "detections"},
+                image_path=snap_name,
+                respect_cooldown=not is_manual_upload,
+            )
+            if ev_id:
+                self._broadcast_ws({"type": "event", "event_id": ev_id})
+
+        # 3. Push live AI result to WebSocket dashboard (T10)
+        self._broadcast_ws({"type": "vision", "data": self.vision.get_status()})
+
     def _on_serial_ack(self, ack: dict[str, Any]) -> None:
-        # Update cached actuator state immediately so getters/UI reflect truth
         if self.latest_telemetry:
             for key in ("pump", "fan", "led", "mode"):
                 if key in ack:
@@ -169,18 +233,19 @@ class GatewayRuntime:
             duration_sec=duration_sec,
             target_node=target_node,
         )
-        self.db.insert_event(
+        ev_id = self.db.insert_event(
             source=source,
             event_type="ACTUATOR_CHANGED",
             severity="INFO" if res.get("ok") else "WARNING",
             summary=f"[{source}] {actuator_norm} -> {value} (dur={duration_sec}s) | ok={res.get('ok')} ({res.get('rtt_ms')} ms)",
             payload={"actuator": actuator_norm, "value": value, "duration_sec": duration_sec, "result": res},
         )
+        if ev_id:
+            self._broadcast_ws({"type": "event", "event_id": ev_id})
         return res
 
     @staticmethod
     def _parse_bool_or_int(params: Any, default_on: int = 1) -> tuple[int, int]:
-        """Parse CoreIOT RPC params (bool, int, string, or dict {state, duration})."""
         duration = 0
         if isinstance(params, dict):
             duration = int(params.get("duration", params.get("duration_sec", 0)) or 0)
@@ -205,12 +270,9 @@ class GatewayRuntime:
         return 0, duration
 
     def _handle_coreiot_rpc(self, device: str, method: str, params: Any) -> dict[str, Any]:
-        """Translate CoreIOT Dashboard Switch/RPC calls into ESP-NOW commands."""
-        m = method.strip()
-        ml = m.lower()
+        ml = method.strip().lower()
         cur = self.latest_telemetry
 
-        # Read-only getters for CoreIOT Switch widgets ("Get value method")
         if ml == "getpump":
             return bool(cur.get("pump", 0))  # type: ignore[return-value]
         if ml == "getfan":
@@ -224,10 +286,10 @@ class GatewayRuntime:
                 "success": True,
                 "device": device,
                 "telemetry": cur,
+                "vision": self.vision.get_status(),
                 "serial_connected": self.serial_bridge.connected,
             }
 
-        # Write commands -> ESP-NOW -> Node 1 Yolo UNO
         if ml == "setpump":
             val, dur = self._parse_bool_or_int(params, default_on=1)
             res = self.execute_control("pump", 1 if val else 0, dur, source="COREIOT_RPC")
@@ -235,13 +297,13 @@ class GatewayRuntime:
             val, dur = self._parse_bool_or_int(params, default_on=1)
             res = self.execute_control("fan", 1 if val else 0, dur, source="COREIOT_RPC")
         elif ml == "setled":
-            val, dur = self._parse_bool_or_int(params, default_on=4)  # default GROW_LIGHT when bool True
+            val, dur = self._parse_bool_or_int(params, default_on=4)
             res = self.execute_control("led", max(0, min(4, val)), dur, source="COREIOT_RPC")
         elif ml in {"setbuzzer", "beepbuzzer"}:
             val, dur = self._parse_bool_or_int(params, default_on=1)
             res = self.execute_control("buzzer", 1, dur or 3, source="COREIOT_RPC")
         elif ml == "setmode":
-            val, _ = self._parse_bool_or_int(params, default_on=1)  # 0=AUTO, 1=MANUAL
+            val, _ = self._parse_bool_or_int(params, default_on=1)
             res = self.execute_control("mode", 1 if val else 0, 0, source="COREIOT_RPC")
         else:
             return {"success": False, "error": f"Unknown RPC method '{method}'"}
@@ -275,9 +337,9 @@ class GatewayRuntime:
     def get_full_state(self) -> dict[str, Any]:
         return {
             "gateway": self.settings.gateway_name,
-            "stage": 3,
+            "stage": 4,
             "telemetry": self.latest_telemetry,
-            "vision": self.latest_vision,
+            "vision": self.vision.get_status(),
             "thresholds": {
                 "temp_high_c": self.settings.temp_high_c,
                 "soil_low_pct": self.settings.soil_low_pct,
@@ -304,8 +366,8 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="Smart Greenhouse IoT Gateway",
-    description="Local IoT Gateway (T08) + CoreIOT MQTT Sync (T15) + Event Recorder (N06)",
-    version="0.3.0",
+    description="Local IoT Gateway (T08) + AI Vision YOLOv8n (T09) + Local UI (T10) + CoreIOT MQTT Sync (T15) + Event Recorder (N06)",
+    version="0.4.0",
     lifespan=lifespan,
 )
 
@@ -332,6 +394,7 @@ async def health_check() -> dict[str, Any]:
         "service": "smart-greenhouse-gateway",
         "serial_connected": runtime.serial_bridge.connected,
         "coreiot_connected": runtime.coreiot.connected,
+        "vision_ready": runtime.vision.model_ready,
     }
 
 
@@ -348,6 +411,55 @@ async def api_telemetry(limit: int = 100) -> dict[str, Any]:
 @app.get("/api/events")
 async def api_events(limit: int = 50, event_type: str = "all", severity: str = "all") -> dict[str, Any]:
     return {"items": runtime.db.get_recent_events(limit=limit, event_type=event_type, severity=severity)}
+
+
+@app.get("/api/events/{event_id}/image")
+async def api_event_image(event_id: int):
+    ev = runtime.db.get_event_by_id(event_id)
+    if not ev or not ev.get("image_path"):
+        raise HTTPException(status_code=404, detail="No snapshot image for this event")
+    img_path = (Path(settings.event_snapshot_dir) / Path(ev["image_path"]).name).resolve()
+    if not img_path.exists():
+        raise HTTPException(status_code=404, detail="Snapshot file missing on disk")
+    return FileResponse(img_path, media_type="image/jpeg")
+
+
+@app.get("/api/vision/latest.jpg")
+async def api_vision_latest():
+    jpg = runtime.vision.get_latest_jpeg()
+    if not jpg:
+        raise HTTPException(status_code=404, detail="No frame captured yet")
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/vision/config")
+async def api_vision_config(req: VisionConfigRequest) -> dict[str, Any]:
+    status = runtime.vision.configure(
+        source=req.source,
+        capture_url=req.capture_url,
+        capture_interval_sec=req.capture_interval_sec,
+    )
+    return {"ok": True, "vision": status}
+
+
+@app.post("/api/vision/capture")
+async def api_vision_capture() -> dict[str, Any]:
+    res, _ = await asyncio.to_thread(runtime.vision.capture_once)
+    if res is None:
+        raise HTTPException(status_code=503, detail=runtime.vision.latest_result.get("last_error") or "Camera capture failed")
+    return {"ok": True, "vision": res}
+
+
+@app.post("/api/vision/analyze")
+async def api_vision_analyze(file: UploadFile = File(...)) -> dict[str, Any]:
+    raw = await file.read()
+    if not raw or len(raw) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Invalid image size (max 15MB)")
+    try:
+        res, _ = await asyncio.to_thread(runtime.vision.analyze_jpeg_bytes, raw, "upload")
+        return {"ok": True, "vision": res}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/control")

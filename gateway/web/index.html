@@ -1,13 +1,609 @@
-<!-- Placeholder for Local Gateway Web UI (T10 + N01 Chat + N06 Event Log) -->
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Smart Greenhouse — Local IoT Gateway</title>
+  <title>Smart Greenhouse IoT Gateway — Control Center (T10)</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #111c2e;
+      --surface-2: #17253b;
+      --border: #243652;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --emerald: #10b981;
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top left, #122338 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 22px;
+      background: rgba(11, 18, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      display: grid; place-items: center; font-size: 19px; font-weight: 700; color: #052e16;
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .status-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.45); background: rgba(22, 101, 52, 0.28); }
+    .pill.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); background: rgba(146, 64, 14, 0.28); }
+    .pill.err { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(127, 29, 29, 0.35); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+    main { max-width: 1400px; margin: 0 auto; padding: 18px 20px 36px; display: grid; gap: 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    .kpi-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); display: flex; justify-content: space-between; }
+    .kpi-val { font-size: 30px; font-weight: 800; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .temp-col { color: #fb923c; }
+    .hum-col { color: #38bdf8; }
+    .soil-col { color: #4ade80; }
+    .lux-col { color: #facc15; }
+    .alert-col { color: #f87171 !important; }
+
+    .two-col { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; }
+    @media (max-width: 980px) { .two-col { grid-template-columns: 1fr; } }
+
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .card-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--border); }
+    .badge.info { color: #93c5fd; border-color: rgba(59,130,246,0.4); }
+    .badge.warn { color: #fcd34d; border-color: rgba(245,158,11,0.4); }
+    .badge.crit { color: #fca5a5; border-color: rgba(239,68,68,0.5); background: rgba(127,29,29,0.4); }
+    .badge.ok   { color: #86efac; border-color: rgba(34,197,94,0.4); background: rgba(22,101,52,0.3); }
+
+    /* Vision Frame */
+    .vision-box {
+      position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 360px;
+      border-radius: 10px; overflow: hidden; background: #070d18; border: 1px solid var(--border);
+      display: grid; place-items: center;
+    }
+    .vision-box img { width: 100%; height: 100%; object-fit: contain; display: none; }
+    .vision-placeholder { text-align: center; padding: 20px; color: var(--muted); font-size: 13px; }
+    .vision-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 8px; margin-top: 10px; }
+    .mini-stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+    .mini-stat span { display: block; font-size: 11px; color: var(--muted); }
+    .mini-stat strong { font-size: 14px; font-weight: 700; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    input[type="text"], select {
+      background: #0a1322; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 13px;
+    }
+    input[type="text"] { flex: 1; min-width: 180px; }
+    button {
+      cursor: pointer; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 13px; font-size: 13px; font-weight: 600; color: var(--text);
+      background: var(--surface-2); transition: 0.15s ease;
+    }
+    button:hover { border-color: var(--cyan); background: #1e314d; }
+    button.primary { background: linear-gradient(135deg, #059669, #0891b2); border-color: transparent; color: #fff; }
+    button.primary:hover { filter: brightness(1.1); }
+    button.on { background: rgba(34, 197, 94, 0.25); border-color: var(--green); color: #bbf7d0; }
+    button.danger { background: rgba(239, 68, 68, 0.22); border-color: var(--red); color: #fecaca; }
+
+    /* Controls */
+    .ctrl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .ctrl-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .ctrl-card h3 { font-size: 13px; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .ctrl-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    #ctrlToast { margin-top: 10px; font-size: 12px; color: #67e8f9; min-height: 18px; }
+
+    /* Chart */
+    .chart-wrap { width: 100%; height: 190px; background: #0a1322; border-radius: 10px; border: 1px solid var(--border); padding: 8px; }
+    svg.chart { width: 100%; height: 100%; display: block; }
+    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+
+    /* Events Table */
+    .table-wrap { overflow-x: auto; max-height: 310px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(36, 54, 82, 0.65); }
+    th { background: var(--surface-2); position: sticky; top: 0; font-size: 11px; text-transform: uppercase; color: var(--muted); }
+    tr:hover td { background: rgba(23, 37, 59, 0.55); }
+
+    /* Snapshot Modal */
+    .modal {
+      position: fixed; inset: 0; background: rgba(3, 7, 18, 0.85);
+      display: none; place-items: center; z-index: 50; padding: 20px;
+    }
+    .modal.open { display: grid; }
+    .modal-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      max-width: 760px; width: 100%; padding: 16px;
+    }
+    .modal-box img { width: 100%; max-height: 68vh; object-fit: contain; border-radius: 8px; background: #000; margin-top: 10px; }
+  </style>
 </head>
 <body>
-  <h1>Smart Greenhouse — Local IoT Gateway (T10 / N01 / N06)</h1>
-  <p>Implement live telemetry charts, AI camera preview, actuator controls, LLM assistant chat, and event history in Stage 4 &amp; Stage 5.</p>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🌱</div>
+      <div>
+        <h1>Smart Greenhouse IoT Gateway</h1>
+        <p>T08 Local Gateway · T09 AI YOLOv8n · T10 Web UI · T15 CoreIOT · N06 Event Recorder</p>
+      </div>
+    </div>
+    <div class="status-strip">
+      <span id="pWs" class="pill"><span class="dot"></span>WS: Connecting</span>
+      <span id="pSerial" class="pill"><span class="dot"></span>Serial: --</span>
+      <span id="pCoreiot" class="pill"><span class="dot"></span>CoreIOT: --</span>
+      <span id="pAi" class="pill"><span class="dot"></span>AI: Loading</span>
+      <span id="pMode" class="pill">Mode: --</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 4 Sensor KPIs -->
+    <section class="kpi-grid">
+      <div class="card">
+        <div class="kpi-label"><span>Nhiệt độ (SHT20 RS485)</span><span id="kTempTh">Ngưỡng 35°C</span></div>
+        <div id="kTemp" class="kpi-val temp-col">-- °C</div>
+        <div id="kTempSub" class="kpi-sub">Modbus RTU T02</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>Độ ẩm không khí</span><span>SHT20</span></div>
+        <div id="kHum" class="kpi-val hum-col">-- %</div>
+        <div class="kpi-sub">Cập nhật realtime qua ESP-NOW</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>Độ ẩm đất</span><span id="kSoilTh">Ngưỡng 40%</span></div>
+        <div id="kSoil" class="kpi-val soil-col">-- %</div>
+        <div id="kSoilSub" class="kpi-sub">OhStem Soil Sensor (A0)</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>Cường độ ánh sáng</span><span>GL5528</span></div>
+        <div id="kLux" class="kpi-val lux-col">-- lx</div>
+        <div id="kSeqSub" class="kpi-sub">ESP-NOW seq: -- | mất gói: 0</div>
+      </div>
+    </section>
+
+    <!-- AI Vision (T09) + 2-Way Controls & Live Chart -->
+    <section class="two-col">
+      <!-- Left: AI Vision Studio (T09) -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">📷 AI Chẩn đoán Bệnh lá — YOLOv8n (T09)</div>
+          <span id="vBadge" class="badge info">Đang chờ ảnh</span>
+        </div>
+
+        <div class="vision-box">
+          <img id="vImg" alt="AI Annotated Frame" />
+          <div id="vPlaceholder" class="vision-placeholder">
+            Chưa có khung hình từ Camera.<br />
+            Chọn <strong>PC Webcam</strong>, nhập URL <strong>ESP32-S3 CAM</strong>, hoặc bấm <strong>Tải ảnh lá lên test AI</strong> bên dưới!
+          </div>
+        </div>
+
+        <div class="vision-metrics">
+          <div class="mini-stat"><span>Kết luận AI</span><strong id="vLabel">--</strong></div>
+          <div class="mini-stat"><span>Độ tin cậy</span><strong id="vConf">--</strong></div>
+          <div class="mini-stat"><span>Độ trễ AI</span><strong id="vMs">-- ms</strong></div>
+          <div class="mini-stat"><span>Tỉ lệ lá xanh</span><strong id="vGreen">-- %</strong></div>
+          <div class="mini-stat"><span>Vùng bất thường</span><strong id="vLesion">-- %</strong></div>
+        </div>
+
+        <div class="row">
+          <select id="vSource">
+            <option value="esp32_cam">ESP32-S3 CAM (HTTP)</option>
+            <option value="webcam">PC Webcam</option>
+            <option value="paused">Tạm dừng quét tự động</option>
+          </select>
+          <input id="vUrl" type="text" placeholder="http://192.168.4.1/capture" />
+          <button onclick="applyVisionConfig()">Áp dụng</button>
+          <button class="primary" onclick="captureNow()">Chụp ngay</button>
+        </div>
+
+        <div class="row">
+          <input id="vFile" type="file" accept="image/*" style="display:none" onchange="uploadLeafImage(this)" />
+          <button class="primary" onclick="document.getElementById('vFile').click()">📤 Tải ảnh lá lên test AI ngay</button>
+          <span id="vErr" style="font-size:12px;color:var(--muted);"></span>
+        </div>
+      </div>
+
+      <!-- Right: 2-Way Actuator Control + Live Trend Chart -->
+      <div style="display:grid; gap:16px;">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">🎛️ Điều khiển 2 chiều (Gateway → ESP-NOW → Yolo UNO)</div>
+            <span id="cCoreiotCount" class="badge ok">CoreIOT TX: 0</span>
+          </div>
+
+          <div class="ctrl-grid">
+            <div class="ctrl-card">
+              <h3><span>💧 Máy bơm (D3)</span><strong id="sPump">OFF</strong></h3>
+              <div class="ctrl-actions">
+                <select id="pumpDur" style="padding:5px 7px;font-size:12px;">
+                  <option value="5">5s</option>
+                  <option value="10" selected>10s</option>
+                  <option value="15">15s</option>
+                </select>
+                <button id="btnPumpOn" onclick="sendCtrl('pump', 1, +document.getElementById('pumpDur').value)">Bật</button>
+                <button id="btnPumpOff" onclick="sendCtrl('pump', 0, 0)">Tắt</button>
+              </div>
+            </div>
+
+            <div class="ctrl-card">
+              <h3><span>🌀 Quạt mát (A2-A3)</span><strong id="sFan">OFF</strong></h3>
+              <div class="ctrl-actions">
+                <button id="btnFanOn" onclick="sendCtrl('fan', 1, 0)">Bật</button>
+                <button id="btnFanOff" onclick="sendCtrl('fan', 0, 0)">Tắt</button>
+              </div>
+            </div>
+
+            <div class="ctrl-card">
+              <h3><span>💡 Đèn LED RGB</span><strong id="sLed">OFF</strong></h3>
+              <div class="ctrl-actions">
+                <button onclick="sendCtrl('led', 4, 0)">Grow</button>
+                <button onclick="sendCtrl('led', 2, 0)">Xanh</button>
+                <button onclick="sendCtrl('led', 1, 0)">Đỏ</button>
+                <button onclick="sendCtrl('led', 0, 0)">Tắt</button>
+              </div>
+            </div>
+
+            <div class="ctrl-card">
+              <h3><span>⚙️ Chế độ & Còi</span><strong id="sMode">AUTO</strong></h3>
+              <div class="ctrl-actions">
+                <button id="btnAuto" onclick="sendCtrl('mode', 0, 0)">AUTO</button>
+                <button id="btnMan" onclick="sendCtrl('mode', 1, 0)">MANUAL</button>
+                <button onclick="sendCtrl('buzzer', 1, 3)">🔔 Bíp</button>
+              </div>
+            </div>
+          </div>
+          <div id="ctrlToast">Sẵn sàng nhận lệnh điều khiển...</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">📈 Biểu đồ cảm biến Realtime (40 mẫu gần nhất)</div>
+            <span id="cRows" class="badge info">SQLite: 0 mẫu</span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="trendSvg" class="chart" viewBox="0 0 500 160" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="legend">
+            <span><i style="background:#fb923c"></i>Nhiệt độ (0–50°C)</span>
+            <span><i style="background:#38bdf8"></i>Độ ẩm KK (0–100%)</span>
+            <span><i style="background:#4ade80"></i>Độ ẩm đất (0–100%)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Event Recording Table (N06) -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">🗂️ Nhật ký Sự kiện & Ảnh Bằng chứng (N06 — SQLite)</div>
+        <div class="row" style="margin-top:0;">
+          <select id="evFilter" onchange="loadEvents()">
+            <option value="all">Tất cả sự kiện</option>
+            <option value="DISEASE_DETECTED">Bệnh lá (AI)</option>
+            <option value="AI_SCAN_COMPLETED">Kết quả quét AI</option>
+            <option value="TEMP_HIGH">Nhiệt độ cao</option>
+            <option value="SOIL_DRY">Đất khô</option>
+            <option value="ACTUATOR_CHANGED">Điều khiển thiết bị</option>
+          </select>
+          <button onclick="loadEvents()">Làm mới</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thời gian</th>
+              <th>Nguồn</th>
+              <th>Loại sự kiện</th>
+              <th>Mức độ</th>
+              <th>Mô tả chi tiết</th>
+              <th>Ảnh bằng chứng</th>
+            </tr>
+          </thead>
+          <tbody id="evBody">
+            <tr><td colspan="6" style="color:var(--muted);text-align:center;">Đang tải nhật ký sự kiện...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Evidence Snapshot Modal -->
+  <div id="snapModal" class="modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="card-head" style="margin-bottom:0;">
+        <div id="snapTitle" class="card-title">Ảnh bằng chứng sự kiện</div>
+        <button onclick="closeModal()">Đóng ✕</button>
+      </div>
+      <img id="snapImg" alt="Event Evidence Snapshot" />
+    </div>
+  </div>
+
+  <script>
+    const historyBuf = [];
+    const LED_NAMES = ["OFF", "RED", "GREEN", "BLUE", "GROW"];
+
+    function setPill(id, text, cls) {
+      const el = document.getElementById(id);
+      el.className = "pill " + (cls || "");
+      el.innerHTML = `<span class="dot"></span>${text}`;
+    }
+
+    function renderTelemetry(t, thresholds) {
+      if (!t || Object.keys(t).length === 0) return;
+      const tempOk = t.temp !== undefined && t.temp !== null && t.temp > -90;
+      const thTemp = thresholds?.temp_high_c ?? 35;
+      const thSoil = thresholds?.soil_low_pct ?? 40;
+
+      const kTemp = document.getElementById("kTemp");
+      kTemp.textContent = tempOk ? `${Number(t.temp).toFixed(1)} °C` : "-- °C";
+      kTemp.classList.toggle("alert-col", tempOk && t.temp >= thTemp);
+      document.getElementById("kTempTh").textContent = `Ngưỡng ${thTemp}°C`;
+
+      document.getElementById("kHum").textContent = (t.hum !== undefined && t.hum >= 0) ? `${Number(t.hum).toFixed(1)} %` : "-- %";
+
+      const kSoil = document.getElementById("kSoil");
+      kSoil.textContent = `${t.soil ?? "--"} %`;
+      kSoil.classList.toggle("alert-col", (t.soil ?? 100) < thSoil);
+      document.getElementById("kSoilTh").textContent = `Ngưỡng ${thSoil}%`;
+
+      document.getElementById("kLux").textContent = `${Math.round(t.lux ?? 0)} lx`;
+      document.getElementById("kSeqSub").textContent = `ESP-NOW seq: ${t.seq_id ?? "--"} | mất gói: ${t.espnow_missed ?? 0}`;
+
+      document.getElementById("sPump").textContent = t.pump ? "ON" : "OFF";
+      document.getElementById("btnPumpOn").className = t.pump ? "on" : "";
+      document.getElementById("sFan").textContent = t.fan ? "ON" : "OFF";
+      document.getElementById("btnFanOn").className = t.fan ? "on" : "";
+      document.getElementById("sLed").textContent = LED_NAMES[t.led ?? 0] || String(t.led);
+      const mode = t.mode || "AUTO";
+      document.getElementById("sMode").textContent = mode;
+      document.getElementById("btnAuto").className = mode === "AUTO" ? "on" : "";
+      document.getElementById("btnMan").className = mode === "MANUAL" ? "on" : "";
+      setPill("pMode", `Mode: ${mode}`, mode === "AUTO" ? "ok" : "warn");
+    }
+
+    function renderVision(v) {
+      if (!v) return;
+      setPill("pAi", v.model_ready ? `AI: ${v.model || "YOLOv8n"}` : "AI: Loading...", v.model_ready ? "ok" : "warn");
+      document.getElementById("vLabel").textContent = v.ai_label || "--";
+      document.getElementById("vConf").textContent = v.ai_confidence ? `${(v.ai_confidence * 100).toFixed(0)}%` : "--";
+      document.getElementById("vMs").textContent = v.inference_ms ? `${v.inference_ms} ms` : "-- ms";
+      document.getElementById("vGreen").textContent = `${v.green_ratio ?? 0}%`;
+      document.getElementById("vLesion").textContent = `${v.lesion_ratio ?? 0}%`;
+
+      const badge = document.getElementById("vBadge");
+      if (v.disease_detected) {
+        badge.className = "badge crit"; badge.textContent = "⚠️ PHÁT HIỆN BỆNH LÁ";
+      } else if (v.status === "ok") {
+        badge.className = "badge ok"; badge.textContent = `✅ ${v.ai_label}`;
+      } else {
+        badge.className = "badge warn"; badge.textContent = v.status || "Chờ khung hình";
+      }
+
+      if (v.capture_url && document.activeElement.id !== "vUrl") {
+        document.getElementById("vUrl").value = v.capture_url;
+      }
+      if (v.source && document.activeElement.id !== "vSource") {
+        document.getElementById("vSource").value = v.source;
+      }
+      document.getElementById("vErr").textContent = v.last_error || (v.timestamp ? `Cập nhật: ${v.timestamp}` : "");
+
+      if (v.has_frame || v.status === "ok") {
+        const img = document.getElementById("vImg");
+        img.src = `/api/vision/latest.jpg?t=${Date.now()}`;
+        img.style.display = "block";
+        document.getElementById("vPlaceholder").style.display = "none";
+      }
+    }
+
+    function renderState(s) {
+      renderTelemetry(s.telemetry, s.thresholds);
+      renderVision(s.vision);
+
+      const sb = s.serial_bridge || {};
+      setPill("pSerial", `Serial ${sb.port || "--"}: ${sb.connected ? "OK" : "OFF"}`, sb.connected ? "ok" : "err");
+
+      const ci = s.coreiot || {};
+      setPill("pCoreiot", `CoreIOT: ${ci.connected ? "SYNCED" : "OFF"}`, ci.connected ? "ok" : "err");
+      document.getElementById("cCoreiotCount").textContent = `CoreIOT TX: ${ci.tx_telemetry ?? 0} | RPC: ${ci.rx_rpc ?? 0}`;
+
+      const st = s.storage || {};
+      document.getElementById("cRows").textContent = `SQLite: ${st.telemetry_rows ?? 0} mẫu | ${st.event_rows ?? 0} sự kiện`;
+    }
+
+    function drawChart() {
+      const svg = document.getElementById("trendSvg");
+      if (historyBuf.length < 2) {
+        svg.innerHTML = `<text x="250" y="85" text-anchor="middle" fill="#64748b" font-size="13">Đang tích lũy dữ liệu biểu đồ...</text>`;
+        return;
+      }
+      const W = 500, H = 160, pad = 10;
+      const n = historyBuf.length;
+      const toLine = (getter, maxVal) =>
+        historyBuf.map((p, i) => {
+          const x = pad + (i / (n - 1)) * (W - pad * 2);
+          const v = Math.max(0, Math.min(maxVal, Number(getter(p) ?? 0)));
+          const y = H - pad - (v / maxVal) * (H - pad * 2);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+
+      const grid = [0.25, 0.5, 0.75].map(f =>
+        `<line x1="${pad}" y1="${(H * f).toFixed(0)}" x2="${W - pad}" y2="${(H * f).toFixed(0)}" stroke="#1e293b" stroke-width="1"/>`
+      ).join("");
+
+      svg.innerHTML = `
+        ${grid}
+        <polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${toLine(p => p.hum >= 0 ? p.hum : 0, 100)}" />
+        <polyline fill="none" stroke="#4ade80" stroke-width="2" points="${toLine(p => p.soil, 100)}" />
+        <polyline fill="none" stroke="#fb923c" stroke-width="2.3" points="${toLine(p => p.temp > -90 ? p.temp : 0, 50)}" />
+      `;
+    }
+
+    async function loadInitial() {
+      try {
+        const [stRes, histRes] = await Promise.all([fetch("/api/state"), fetch("/api/telemetry?limit=40")]);
+        if (stRes.ok) renderState(await stRes.json());
+        if (histRes.ok) {
+          const d = await histRes.json();
+          historyBuf.length = 0;
+          (d.items || []).forEach(it => historyBuf.push(it));
+          drawChart();
+        }
+      } catch (e) { console.error(e); }
+      loadEvents();
+    }
+
+    async function loadEvents() {
+      const f = document.getElementById("evFilter").value;
+      const res = await fetch(`/api/events?limit=40&event_type=${encodeURIComponent(f)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const body = document.getElementById("evBody");
+      const items = data.items || [];
+      if (!items.length) {
+        body.innerHTML = `<tr><td colspan="6" style="color:var(--muted);text-align:center;">Chưa có sự kiện nào phù hợp bộ lọc.</td></tr>`;
+        return;
+      }
+      body.innerHTML = items.map(ev => {
+        const sevCls = ev.severity === "CRITICAL" ? "crit" : (ev.severity === "WARNING" ? "warn" : "info");
+        const imgBtn = ev.image_path
+          ? `<button style="padding:4px 9px;font-size:12px;" onclick="openModal(${ev.id}, '${(ev.summary || "").replace(/'/g, "")}')">🖼️ Xem ảnh</button>`
+          : `<span style="color:var(--muted);font-size:12px;">—</span>`;
+        return `<tr>
+          <td style="white-space:nowrap;color:var(--muted);">${(ev.timestamp || "").replace("T", " ").slice(0, 19)}</td>
+          <td><span class="badge info">${ev.source}</span></td>
+          <td><strong>${ev.event_type}</strong></td>
+          <td><span class="badge ${sevCls}">${ev.severity}</span></td>
+          <td>${ev.summary}</td>
+          <td>${imgBtn}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function sendCtrl(actuator, value, duration_sec) {
+      const toast = document.getElementById("ctrlToast");
+      toast.textContent = `Đang gửi lệnh ${actuator}=${value} qua ESP-NOW...`;
+      try {
+        const res = await fetch("/api/control", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ actuator, value, duration_sec })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          toast.textContent = `✅ Thành công: ${actuator}=${value} | Độ trễ ESP-NOW ACK: ${data.rtt_ms} ms`;
+          if (data.ack) renderTelemetry({ ...(historyBuf[historyBuf.length - 1] || {}), ...data.ack });
+        } else {
+          toast.textContent = `⚠️ Lỗi: ${data.detail || data.error || res.status}`;
+        }
+      } catch (e) {
+        toast.textContent = `❌ Mất kết nối Gateway: ${e.message}`;
+      }
+      loadEvents();
+    }
+
+    async function applyVisionConfig() {
+      const source = document.getElementById("vSource").value;
+      const capture_url = document.getElementById("vUrl").value.trim();
+      const res = await fetch("/api/vision/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source, capture_url })
+      });
+      if (res.ok) renderVision((await res.json()).vision);
+    }
+
+    async function captureNow() {
+      document.getElementById("vErr").textContent = "Đang chụp & chạy AI YOLOv8n...";
+      const res = await fetch("/api/vision/capture", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        renderVision(data.vision);
+        loadEvents();
+      } else {
+        document.getElementById("vErr").textContent = `⚠️ ${data.detail || "Không thể kết nối camera"}`;
+      }
+    }
+
+    async function uploadLeafImage(input) {
+      if (!input.files || !input.files[0]) return;
+      document.getElementById("vErr").textContent = "Đang phân tích ảnh tải lên bằng YOLOv8n...";
+      const fd = new FormData();
+      fd.append("file", input.files[0]);
+      const res = await fetch("/api/vision/analyze", { method: "POST", body: fd });
+      const data = await res.json();
+      input.value = "";
+      if (res.ok) {
+        renderVision(data.vision);
+        loadEvents();
+      } else {
+        document.getElementById("vErr").textContent = `⚠️ ${data.detail || "Lỗi phân tích ảnh"}`;
+      }
+    }
+
+    function openModal(eventId, title) {
+      document.getElementById("snapTitle").textContent = title || `Sự kiện #${eventId}`;
+      document.getElementById("snapImg").src = `/api/events/${eventId}/image?t=${Date.now()}`;
+      document.getElementById("snapModal").classList.add("open");
+    }
+    function closeModal() { document.getElementById("snapModal").classList.remove("open"); }
+
+    function connectWS() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(`${proto}://${location.host}/ws/live`);
+      ws.onopen = () => setPill("pWs", "WS: LIVE", "ok");
+      ws.onclose = () => { setPill("pWs", "WS: Reconnecting", "warn"); setTimeout(connectWS, 2500); };
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "state") renderState(msg.data);
+        else if (msg.type === "telemetry") {
+          renderTelemetry(msg.data);
+          historyBuf.push(msg.data);
+          if (historyBuf.length > 40) historyBuf.shift();
+          drawChart();
+        } else if (msg.type === "vision") {
+          renderVision(msg.data);
+        } else if (msg.type === "event") {
+          loadEvents();
+        }
+      };
+    }
+
+    loadInitial();
+    connectWS();
+    setInterval(async () => {
+      try {
+        const r = await fetch("/api/state");
+        if (r.ok) renderState(await r.json());
+      } catch (_) {}
+    }, 5000);
+  </script>
 </body>
 </html>

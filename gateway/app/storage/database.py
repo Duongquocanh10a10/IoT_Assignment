@@ -203,6 +203,25 @@ class GreenhouseDatabase:
             results.append(item)
         return results
 
+    def get_event_by_id(self, event_id: int) -> dict[str, Any] | None:
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT id, timestamp, source, event_type, severity, summary, payload_json, image_path
+                FROM events
+                WHERE id = ?
+                """,
+                (event_id,),
+            ).fetchone()
+        if not row:
+            return None
+        item = dict(row)
+        try:
+            item["payload"] = json.loads(item.pop("payload_json") or "{}")
+        except json.JSONDecodeError:
+            item["payload"] = {}
+        return item
+
     def get_telemetry_summary(self, minutes: int = 30) -> dict[str, Any]:
         cutoff = (datetime.now(timezone.utc).astimezone() - timedelta(minutes=minutes)).isoformat(
             timespec="seconds"
