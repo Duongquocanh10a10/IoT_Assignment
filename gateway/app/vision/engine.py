@@ -135,7 +135,8 @@ class VisionEngine:
 
     def _grab_esp32_frame(self) -> np.ndarray | None:
         try:
-            with httpx.Client(timeout=2.5) as client:
+            # trust_env=False ensures local LAN hotspot/router IPs bypass any system HTTP_PROXY
+            with httpx.Client(timeout=5.0, trust_env=False) as client:
                 resp = client.get(self.capture_url)
                 if resp.status_code != 200 or not resp.content:
                     self.capture_failures += 1
