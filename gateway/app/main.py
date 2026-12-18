@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 
 from app.config import GATEWAY_ROOT, GatewaySettings, load_settings
 from app.coreiot.client import CoreIOTGatewayClient
+from app.coreiot.notifier import TelegramNotifier
 from app.llm.assistant import GreenhouseAssistant
 from app.serial_bridge.bridge import SerialBridge
 from app.storage.database import GreenhouseDatabase
@@ -78,6 +79,11 @@ class GatewayRuntime:
             settings=settings,
             on_result=self._on_vision_result,
         )
+        self.telegram = TelegramNotifier(
+            bot_token=settings.telegram_bot_token,
+            chat_id=settings.telegram_chat_id,
+            on_paired=self._format_telegram_welcome,
+        )
         self.assistant = GreenhouseAssistant(
             settings=settings,
             tool_handlers={
@@ -89,20 +95,26 @@ class GatewayRuntime:
             },
         )
 
-    def _notify_telegram_async(self, text: str) -> None:
-        """Optional Telegram Alert Mirror (T13) when TELEGRAM_BOT_TOKEN & CHAT_ID are set."""
-        if not self.settings.telegram_bot_token or not self.settings.telegram_chat_id:
-            return
+    def _format_telegram_welcome(self, _chat_id: str) -> str:
+        t = self.latest_telemetry or {}
+        temp = f"{t['temp']}°C" if (t.get("temp") is not None and float(t["temp"]) > -90) else "--"
+        hum = f"{t['hum']}%" if (t.get("hum") is not None and float(t["hum"]) >= 0) else "--"
+        return (
+            "🌱 <b>Smart Greenhouse IoT Gateway đã kết nối Telegram!</b>\n"
+            f"• Nhiệt độ: <b>{temp}</b> | Độ ẩm KK: <b>{hum}</b>\n"
+            f"• Độ ẩm đất: <b>{t.get('soil', '--')}%</b> | Ánh sáng: <b>{t.get('lux', '--')} lx</b>\n"
+            f"• Chế độ: <b>{t.get('mode', 'AUTO')}</b>\n"
+            "Hệ thống sẽ tự động gửi cảnh báo nhiệt độ cao, đất khô và ảnh bằng chứng bệnh lá AI về đây."
+        )
 
-        def _send() -> None:
-            try:
-                url = f"https://api.telegram.org/bot{self.settings.telegram_bot_token}/sendMessage"
-                with httpx.Client(timeout=5.0) as client:
-                    client.post(url, json={"chat_id": self.settings.telegram_chat_id, "text": text})
-            except Exception as exc:
-                logger.warning("Telegram alert failed: %s", exc)
-
-        threading.Thread(target=_send, name="TelegramAlert", daemon=True).start()
+    def _notify_telegram_async(
+        self,
+        text: str,
+        jpeg_bytes: bytes | None = None,
+        key: str | None = None,
+        cooldown_sec: int = 60,
+    ) -> None:
+        self.telegram.send_async(text, jpeg_bytes=jpeg_bytes, key=key, cooldown_sec=cooldown_sec)
 
     # ----- Gemini LLM Function Calling Tools (N01) -----
     def _tool_get_status(self) -> dict[str, Any]:
@@ -192,6 +204,7 @@ class GatewayRuntime:
         self.serial_bridge.start()
         self.coreiot.start()
         self.vision.start()
+        self.telegram.start()
         self.db.insert_event(
             source="GATEWAY",
             event_type="GATEWAY_STARTED",
@@ -201,6 +214,7 @@ class GatewayRuntime:
         )
 
     def stop(self) -> None:
+        self.telegram.stop()
         self.vision.stop()
         self.coreiot.stop()
         self.serial_bridge.stop()
@@ -245,7 +259,11 @@ class GatewayRuntime:
             )
             if ev_id:
                 self._broadcast_ws({"type": "event", "event_id": ev_id})
-                self._notify_telegram_async(f"⚠️ [Smart Greenhouse] Nhiệt độ cao: {temp:.1f}°C (ngưỡng {self.settings.temp_high_c}°C)")
+                self._notify_telegram_async(
+                    f"⚠️ <b>[Cảnh báo Nhiệt độ cao]</b>\nNhiệt độ nhà kính: <b>{temp:.1f}°C</b> (ngưỡng {self.settings.temp_high_c}°C)\nĐộ ẩm không khí: {data.get('hum')}%",
+                    key="TEMP_HIGH",
+                    cooldown_sec=60,
+                )
 
         soil = data.get("soil")
         if soil is not None and int(soil) < self.settings.soil_low_pct:
@@ -259,6 +277,11 @@ class GatewayRuntime:
             )
             if ev_id:
                 self._broadcast_ws({"type": "event", "event_id": ev_id})
+                self._notify_telegram_async(
+                    f"💧 <b>[Cảnh báo Đất khô]</b>\nĐộ ẩm đất: <b>{soil}%</b> (ngưỡng {self.settings.soil_low_pct}%)\nChế độ: {data.get('mode', 'AUTO')} | Bơm: {'ON' if data.get('pump') else 'OFF'}",
+                    key="SOIL_DRY",
+                    cooldown_sec=180,
+                )
 
         # 4. Push realtime update to WebSocket dashboard clients
         self._broadcast_ws({"type": "telemetry", "data": data})
@@ -312,7 +335,12 @@ class GatewayRuntime:
             if ev_id:
                 self._broadcast_ws({"type": "event", "event_id": ev_id})
                 if is_disease:
-                    self._notify_telegram_async(f"🚨 [Smart Greenhouse AI] {summary}")
+                    self._notify_telegram_async(
+                        f"🚨 <b>[AI Phát hiện Bệnh lá]</b>\n{summary}",
+                        jpeg_bytes=jpeg_bytes,
+                        key="DISEASE_DETECTED",
+                        cooldown_sec=60,
+                    )
 
         # 3. Push live AI result to WebSocket dashboard (T10)
         self._broadcast_ws({"type": "vision", "data": self.vision.get_status()})
@@ -465,6 +493,7 @@ class GatewayRuntime:
             },
             "serial_bridge": self.serial_bridge.get_status(),
             "coreiot": self.coreiot.get_status(),
+            "telegram": self.telegram.get_status(),
             "storage": self.db.get_counts(),
         }
 
@@ -608,6 +637,29 @@ async def api_chat(req: ChatRequest) -> dict[str, Any]:
 async def api_chat_reset() -> dict[str, Any]:
     runtime.assistant.reset_history()
     return {"ok": True, "message": "Đã làm mới hội thoại trợ lý ảo."}
+
+
+@app.post("/api/telegram/test")
+async def api_telegram_test() -> dict[str, Any]:
+    t = runtime.latest_telemetry or {}
+    v = runtime.vision.get_status()
+    temp = f"{t['temp']}°C" if (t.get("temp") is not None and float(t["temp"]) > -90) else "--"
+    hum = f"{t['hum']}%" if (t.get("hum") is not None and float(t["hum"]) >= 0) else "--"
+    msg = (
+        "📢 <b>[Smart Greenhouse — Báo cáo trực tiếp]</b>\n"
+        f"• Nhiệt độ SHT20: <b>{temp}</b> | Độ ẩm KK: <b>{hum}</b>\n"
+        f"• Độ ẩm đất: <b>{t.get('soil', '--')}%</b> | Ánh sáng: <b>{t.get('lux', '--')} lx</b>\n"
+        f"• Bơm: <b>{'ON' if t.get('pump') else 'OFF'}</b> | Quạt: <b>{'ON' if t.get('fan') else 'OFF'}</b> | Mode: <b>{t.get('mode', 'AUTO')}</b>\n"
+        f"• AI Camera: <b>{v.get('ai_label', 'unknown')}</b> ({int((v.get('ai_confidence') or 0) * 100)}%)"
+    )
+    jpg = runtime.vision.get_latest_jpeg()
+    if jpg:
+        res = await asyncio.to_thread(runtime.telegram.send_photo, msg, jpg, None, 0)
+    else:
+        res = await asyncio.to_thread(runtime.telegram.send_text, msg, None, 0)
+    if not res.get("ok"):
+        raise HTTPException(status_code=400, detail=res.get("error", "Không thể gửi Telegram"))
+    return res
 
 
 @app.websocket("/ws/live")

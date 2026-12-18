@@ -184,6 +184,7 @@
       <span id="pWs" class="pill"><span class="dot"></span>WS: Connecting</span>
       <span id="pSerial" class="pill"><span class="dot"></span>Serial: --</span>
       <span id="pCoreiot" class="pill"><span class="dot"></span>CoreIOT: --</span>
+      <span id="pTg" class="pill"><span class="dot"></span>Telegram: --</span>
       <span id="pAi" class="pill"><span class="dot"></span>AI: Loading</span>
       <span id="pLlm" class="pill"><span class="dot"></span>LLM: --</span>
       <span id="pMode" class="pill">Mode: --</span>
@@ -304,6 +305,7 @@
                 <button id="btnAuto" onclick="sendCtrl('mode', 0, 0)">AUTO</button>
                 <button id="btnMan" onclick="sendCtrl('mode', 1, 0)">MANUAL</button>
                 <button onclick="sendCtrl('buzzer', 1, 3)">🔔 Bíp</button>
+                <button onclick="testTelegram()" title="Gửi ngay báo cáo + ảnh camera về Telegram Bot">📨 Telegram</button>
               </div>
             </div>
           </div>
@@ -492,6 +494,11 @@
       const ci = s.coreiot || {};
       setPill("pCoreiot", `CoreIOT: ${ci.connected ? "SYNCED" : "OFF"}`, ci.connected ? "ok" : "err");
       document.getElementById("cCoreiotCount").textContent = `CoreIOT TX: ${ci.tx_telemetry ?? 0} | RPC: ${ci.rx_rpc ?? 0}`;
+
+      const tg = s.telegram || {};
+      if (tg.paired) setPill("pTg", `Telegram: OK (${tg.sent_count ?? 0})`, "ok");
+      else if (tg.configured) setPill("pTg", "Telegram: Chờ /start", "warn");
+      else setPill("pTg", "Telegram: OFF", "");
 
       const st = s.storage || {};
       document.getElementById("cRows").textContent = `SQLite: ${st.telemetry_rows ?? 0} mẫu | ${st.event_rows ?? 0} sự kiện`;
@@ -708,6 +715,22 @@
     async function resetChat() {
       await fetch("/api/chat/reset", { method: "POST" });
       document.getElementById("chatBox").innerHTML = `<div class="msg bot">Đã làm mới hội thoại. Bạn cần trợ lý hỗ trợ gì cho nhà kính?</div>`;
+    }
+
+    async function testTelegram() {
+      const toast = document.getElementById("ctrlToast");
+      toast.textContent = "Đang gửi báo cáo + ảnh mới nhất về Telegram Bot...";
+      try {
+        const res = await fetch("/api/telegram/test", { method: "POST" });
+        const d = await res.json();
+        if (res.ok && d.ok) {
+          toast.textContent = `✅ Đã gửi Telegram thành công tới chat_id=${d.chat_id}${d.with_photo ? " (kèm ảnh camera!)" : ""}`;
+        } else {
+          toast.textContent = `⚠️ ${d.detail || d.error || "Chưa gửi được Telegram"}`;
+        }
+      } catch (e) {
+        toast.textContent = `❌ Lỗi gửi Telegram: ${e.message}`;
+      }
     }
 
     // ---- Vietnamese Voice Input (Web Speech API) + Optional TTS Readback ----
