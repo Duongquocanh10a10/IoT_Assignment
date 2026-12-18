@@ -87,10 +87,13 @@ static void initWiFiForEspNow() {
         return;
     }
     // 2. Auto-join Node 2's fallback SoftAP so both share Wi-Fi Channel 1 automatically
+    //    Assign fixed IP 192.168.4.20 so Node 1 Dashboard URL never shifts with DHCP order!
     Serial.println("[WiFi] Primary SSID unavailable — trying Node 2 SoftAP '" FALLBACK_BRIDGE_SSID "'...");
+    WiFi.config(IPAddress(192, 168, 4, 20), IPAddress(192, 168, 4, 1), IPAddress(255, 255, 255, 0));
     if (tryConnectWiFi(FALLBACK_BRIDGE_SSID, FALLBACK_BRIDGE_PASS, 8000)) {
         return;
     }
+    WiFi.config(INADDR_NONE, INADDR_NONE, INADDR_NONE);
     // 3. Standalone Local AP fallback on Channel 1 (so T07 Local Webserver still works offline)
     WiFi.mode(WIFI_AP_STA);
     WiFi.softAP(FALLBACK_LOCAL_AP_SSID, FALLBACK_LOCAL_AP_PASS, 1);

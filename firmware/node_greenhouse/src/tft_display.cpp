@@ -46,11 +46,14 @@ static constexpr uint16_t COL_MAN_BG    = 0xC300; // MANUAL badge
 static constexpr uint16_t COL_FOOTER_BG = 0x1082; // Footer bar
 static constexpr uint16_t COL_DIM       = 0x6B4D; // Offline / muted
 
-static SPIClass g_tftSpi(FSPI);
-static Adafruit_ST7735 g_tft(&g_tftSpi, PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST);
+// Use Software SPI constructor to avoid Adafruit_ST77xx's hardcoded 32MHz
+// SPI_DEFAULT_FREQ during initR() (ST7735S max spec is 15MHz; 32MHz over
+// jumper wires causes blank white backlight). Partial diff-redraw keeps
+// updates < 5ms with zero flicker.
+static Adafruit_ST7735 g_tft(PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_MOSI, PIN_TFT_SCK, PIN_TFT_RST);
 static bool g_tftReady = false;
 static bool g_layoutDrawn = false;
-static uint8_t g_tabProfileIdx = 0; // 0=BLACKTAB, 1=GREENTAB, 2=REDTAB
+static uint8_t g_tabProfileIdx = 0; // 0=BLACKTAB, 1=GREENTAB, 2=REDTAB, 3=ST7735B
 
 // Cached strings/states for zero-flicker incremental redraw
 struct TftCache {
@@ -72,20 +75,42 @@ struct TftCache {
 
 static TftCache g_cache{};
 
-static void applyTabInit(uint8_t profileIdx) {
-    uint8_t tab = INITR_BLACKTAB;
-    const char* name = "BLACKTAB";
-    if (profileIdx == 1) { tab = INITR_GREENTAB; name = "GREENTAB"; }
-    else if (profileIdx == 2) { tab = INITR_REDTAB; name = "REDTAB"; }
+static void hardwareResetTft() {
+    if (PIN_TFT_RST >= 0) {
+        pinMode(PIN_TFT_RST, OUTPUT);
+        digitalWrite(PIN_TFT_RST, HIGH);
+        delay(30);
+        digitalWrite(PIN_TFT_RST, LOW);
+        delay(50);
+        digitalWrite(PIN_TFT_RST, HIGH);
+        delay(150);
+    }
+}
 
-    g_tft.initR(tab);
+static void applyTabInit(uint8_t profileIdx) {
+    hardwareResetTft();
+
+    const char* name = "BLACKTAB";
+    if (profileIdx == 1) {
+        name = "GREENTAB";
+        g_tft.initR(INITR_GREENTAB);
+    } else if (profileIdx == 2) {
+        name = "REDTAB";
+        g_tft.initR(INITR_REDTAB);
+    } else if (profileIdx == 3) {
+        name = "ST7735B";
+        g_tft.initB();
+    } else {
+        g_tft.initR(INITR_BLACKTAB);
+    }
+
     g_tft.setRotation(TFT_ROTATION);
     g_tft.setTextWrap(false);
     g_tft.fillScreen(COL_BG);
     g_layoutDrawn = false;
     g_cache.valid = false;
 
-    Serial.printf("[TFT ST7735] Init %s (160x128 rot=%d) SCK=GPIO%d MOSI=GPIO%d RST=GPIO%d DC=GPIO%d CS=GPIO%d BLK=GPIO%d\n",
+    Serial.printf("[TFT ST7735] Init %s (SoftSPI 160x128 rot=%d) SCK=GPIO%d MOSI=GPIO%d RST=GPIO%d DC=GPIO%d CS=GPIO%d BLK=GPIO%d\n",
                   name, TFT_ROTATION, PIN_TFT_SCK, PIN_TFT_MOSI, PIN_TFT_RST,
                   PIN_TFT_DC, PIN_TFT_CS, PIN_TFT_BLK);
 }
@@ -99,7 +124,6 @@ void initTftDisplay() {
         digitalWrite(PIN_TFT_BLK, HIGH); // Backlight ON
     }
 
-    g_tftSpi.begin(PIN_TFT_SCK, -1, PIN_TFT_MOSI, PIN_TFT_CS);
     applyTabInit(g_tabProfileIdx);
     g_tftReady = true;
 
@@ -350,7 +374,7 @@ void cycleTftTabProfile() {
     return;
 #else
     if (!g_tftReady) return;
-    g_tabProfileIdx = (g_tabProfileIdx + 1) % 3;
+    g_tabProfileIdx = (g_tabProfileIdx + 1) % 4;
     applyTabInit(g_tabProfileIdx);
     drawTftStaticLayout();
 #endif
