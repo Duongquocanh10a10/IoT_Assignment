@@ -52,7 +52,7 @@ class GatewaySettings:
     yolo_model_path: str = "../ai/models/best.pt"
     yolo_conf_threshold: float = 0.55
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-4-hydrogen"
+    gemini_model: str = "gemini-3.1-flash-lite"
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
 
@@ -115,7 +115,7 @@ def load_settings() -> GatewaySettings:
         yolo_model_path=os.getenv("YOLO_MODEL_PATH", "../ai/models/best.pt").strip(),
         yolo_conf_threshold=float(os.getenv("YOLO_CONF_THRESHOLD", "0.55")),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip(),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite").strip(),
         telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),
         telegram_chat_id=os.getenv("TELEGRAM_CHAT_ID", "").strip(),
     )

@@ -22,18 +22,16 @@ from app.config import GatewaySettings
 
 logger = logging.getLogger("gateway.llm")
 
-SYSTEM_INSTRUCTION = """Bạn là Trợ lý Ảo AI Nông nghiệp Thông minh của hệ thống Smart Greenhouse IoT (Đại học Bách Khoa TP.HCM - HCMUT).
+SYSTEM_INSTRUCTION = """Bạn là Trợ lý Ảo AI Nông nghiệp Thông minh của hệ thống Smart Greenhouse IoT (HCMUT).
 
-Nhiệm vụ của bạn:
-1. Trả lời bằng tiếng Việt ngắn gọn, rõ ràng, thân thiện, dựa trên SỐ LIỆU THỰC TẾ từ các công cụ (tools) chứ KHÔNG tự bịa số liệu cảm biến hay trạng thái thiết bị.
-2. Khi người dùng hỏi tình trạng hiện tại (nhiệt độ, độ ẩm, ánh sáng, độ ẩm đất, bơm, quạt, đèn, tình trạng lá), luôn gọi `get_current_greenhouse_status`.
-3. Khi người dùng hỏi lịch sử cảnh báo / nhật ký sự kiện / bệnh lá gần đây, luôn gọi `get_recent_events`.
-4. Khi người dùng hỏi thống kê / xu hướng trong N phút qua hoặc xin lời khuyên chăm sóc cây, gọi `get_telemetry_summary` kết hợp `get_current_greenhouse_status`.
-5. Khi người dùng ra lệnh bật/tắt máy bơm (`pump`), quạt (`fan`), đèn LED (`led`), còi (`buzzer`), hoặc đổi chế độ (`mode`), gọi ngay `control_actuator` rồi báo rõ kết quả thực thi và độ trễ ACK (ms).
-   - Lưu ý an toàn: máy bơm (`pump`) luôn giới hạn tối đa 15 giây mỗi lần bật (nếu người dùng không nêu thời gian, mặc định `duration_sec=5`).
-   - Với đèn LED (`led`): khi bật mặc định dùng `led_mode=4` (GROW_LIGHT), khi tắt dùng `state=False` (`led_mode=0`).
-   - Với chế độ (`mode`): `state=False` là `AUTO`, `state=True` là `MANUAL`.
-6. Khi người dùng yêu cầu chụp ảnh kiểm tra lá cây ngay lúc này, gọi `capture_and_diagnose_plant`.
+Quy tắc trả lời nhanh & chính xác:
+1. Trả lời bằng tiếng Việt ngắn gọn (2–4 câu, súc tích, dễ nghe khi đọc thành tiếng), chỉ dựa trên SỐ LIỆU THỰC TẾ trong [LIVE SNAPSHOT] hoặc từ công cụ (tools).
+2. Với câu hỏi trạng thái hiện tại (nhiệt độ, độ ẩm, ánh sáng, độ ẩm đất, bơm, quạt, đèn, tình trạng lá): dùng ngay số liệu mới nhất trong [LIVE SNAPSHOT] để trả lời tức thì (không cần gọi thêm tool thừa).
+3. Với câu hỏi lịch sử cảnh báo / nhật ký sự kiện: gọi `get_recent_events`.
+4. Với câu hỏi thống kê / xu hướng N phút qua: gọi `get_telemetry_summary`.
+5. Với lệnh bật/tắt máy bơm (`pump`), quạt (`fan`), đèn LED (`led`), còi (`buzzer`), hoặc đổi chế độ (`mode`): gọi ngay `control_actuator` rồi xác nhận ngắn gọn kết quả và độ trễ ACK (ms).
+   - An toàn: `pump` tối đa 15s (mặc định `duration_sec=5`); `led` bật mặc định `led_mode=4` (GROW_LIGHT), tắt `state=False`; `mode` `False=AUTO`, `True=MANUAL`.
+6. Khi người dùng yêu cầu chụp ảnh kiểm tra lá ngay bây giờ: gọi `capture_and_diagnose_plant`.
 """
 
 
@@ -50,7 +48,7 @@ class GreenhouseAssistant:
         self._lock = threading.Lock()
         self._client: genai.Client | None = None
         self._history: list[types.Content] = []
-        self._model = settings.gemini_model or "gemini-4-hydrogen"
+        self._model = settings.gemini_model or "gemini-3.1-flash-lite"
 
         self.ready: bool = False
         self.last_error: str | None = None
@@ -131,6 +129,31 @@ class GreenhouseAssistant:
         ]
         return [types.Tool(function_declarations=decls)]
 
+    def _build_live_snapshot_block(self) -> str:
+        """Inject live telemetry + AI snapshot into system prompt so status Q&A finishes in 1 LLM call."""
+        handler = self.tool_handlers.get("get_current_greenhouse_status")
+        if not handler:
+            return ""
+        try:
+            st = handler()
+            t = st.get("telemetry") or {}
+            v = st.get("vision") or {}
+            th = st.get("thresholds") or {}
+            temp = f"{t['temp']}°C" if (t.get("temp") is not None and float(t["temp"]) > -90) else "N/A"
+            hum = f"{t['hum']}%" if (t.get("hum") is not None and float(t["hum"]) >= 0) else "N/A"
+            return (
+                "\n\n[LIVE SNAPSHOT HIỆN TẠI]\n"
+                f"- Cảm biến: Nhiệt độ={temp}, Độ ẩm KK={hum}, Độ ẩm đất={t.get('soil', 'N/A')}%, Ánh sáng={t.get('lux', 'N/A')} lx\n"
+                f"- Chấp hành: Bơm={'ON' if t.get('pump') else 'OFF'}, Quạt={'ON' if t.get('fan') else 'OFF'}, "
+                f"LED={t.get('led', 0)}, Mode={t.get('mode', 'AUTO')}\n"
+                f"- Ngưỡng cảnh báo: Nhiệt>={th.get('temp_high_c', 35)}°C, Đất<{th.get('soil_low_pct', 40)}%\n"
+                f"- AI Camera: label={v.get('ai_label', 'unknown')}, disease={v.get('disease_detected', False)}, "
+                f"green={v.get('green_ratio', 0)}%, lesion={v.get('lesion_ratio', 0)}%\n"
+                f"- Kết nối: Serial={'OK' if st.get('serial_connected') else 'OFF'}, CoreIOT={'OK' if st.get('coreiot_connected') else 'OFF'}"
+            )
+        except Exception:
+            return ""
+
     def reset_history(self) -> None:
         with self._lock:
             self._history.clear()
@@ -146,19 +169,26 @@ class GreenhouseAssistant:
         executed_tools: list[dict[str, Any]] = []
 
         with self._lock:
-            # Keep bounded recent conversation context (last 16 turns)
-            if len(self._history) > 32:
-                self._history = self._history[-24:]
+            # Keep bounded recent conversation context (last 12 turns for fast prompt processing)
+            if len(self._history) > 24:
+                self._history = self._history[-16:]
 
             working_contents = list(self._history)
             working_contents.append(types.Content(role="user", parts=[types.Part.from_text(text=text)]))
 
-            config = types.GenerateContentConfig(
-                system_instruction=SYSTEM_INSTRUCTION,
-                tools=self._build_tool_declarations(),
-                temperature=0.3,
-                automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            )
+            sys_prompt = SYSTEM_INSTRUCTION + self._build_live_snapshot_block()
+            cfg_kwargs: dict[str, Any] = {
+                "system_instruction": sys_prompt,
+                "tools": self._build_tool_declarations(),
+                "temperature": 0.2,
+                "max_output_tokens": 320,
+                "automatic_function_calling": types.AutomaticFunctionCallingConfig(disable=True),
+            }
+            # Flash-Lite supports minimal thinking for ultra-low latency (~1.5s)
+            if "flash-lite" in self._model.lower():
+                cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_level="minimal")
+
+            config = types.GenerateContentConfig(**cfg_kwargs)
 
             try:
                 response = None

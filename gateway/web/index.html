@@ -159,6 +159,16 @@
     }
     .quick-prompts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .quick-prompts button { font-size: 12px; padding: 5px 10px; background: #0d182b; color: #cbd5e1; }
+    .mic-btn { display: inline-flex; align-items: center; gap: 5px; }
+    .mic-btn.listening {
+      background: rgba(239, 68, 68, 0.28); border-color: var(--red); color: #fecaca;
+      animation: micPulse 1.1s infinite;
+    }
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    .voice-hint { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 17px; }
   </style>
 </head>
 <body>
@@ -320,9 +330,10 @@
     <!-- Gemini LLM Virtual Assistant (N01) -->
     <section class="card">
       <div class="card-head">
-        <div class="card-title">🤖 Trợ lý ảo AI Nhà kính — Gemini LLM Function Calling (N01)</div>
+        <div class="card-title">🤖 Trợ lý ảo AI Nhà kính — Gemini LLM & Giọng nói (N01)</div>
         <div class="row" style="margin-top:0;">
-          <span id="llmMeta" class="badge ok">gemini-4-hydrogen</span>
+          <span id="llmMeta" class="badge ok">gemini-3.1-flash-lite</span>
+          <button id="ttsToggle" onclick="toggleTts()" style="padding:5px 10px;font-size:12px;" title="Tự đọc phản hồi bằng giọng tiếng Việt">🔇 Tắt đọc</button>
           <button onclick="resetChat()" style="padding:5px 10px;font-size:12px;">Làm mới chat</button>
         </div>
       </div>
@@ -337,9 +348,14 @@
         <div class="msg bot">Xin chào! Mình là <strong>Trợ lý ảo Nhà kính Thông minh (Gemini 4)</strong>. Bạn có thể hỏi tình trạng cảm biến, tra lịch sử cảnh báo, chụp ảnh chẩn đoán bệnh lá, hoặc ra lệnh trực tiếp (VD: <em>"Bật đèn Grow LED giúp tôi"</em>, <em>"Tưới nước 5 giây"</em>).</div>
       </div>
       <form class="row" onsubmit="event.preventDefault(); sendChat();">
-        <input id="chatInput" type="text" placeholder="Nhập câu hỏi hoặc lệnh tiếng Việt cho Trợ lý ảo Gemini..." autocomplete="off" />
+        <button id="micBtn" type="button" class="mic-btn" onclick="toggleMic()" title="Bấm để nói câu hỏi / lệnh bằng tiếng Việt">🎙️ Nói</button>
+        <input id="chatInput" type="text" placeholder="Nhập hoặc bấm 🎙️ Nói tiếng Việt cho Trợ lý ảo Gemini..." autocomplete="off" />
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);cursor:pointer;">
+          <input id="micAutoSend" type="checkbox" checked /> Tự gửi
+        </label>
         <button id="chatBtn" type="submit" class="primary">Gửi lệnh ✨</button>
       </form>
+      <div id="voiceHint" class="voice-hint">Mẹo: Bấm 🎙️ Nói (Chrome/Edge) rồi nói "Nhiệt độ hiện tại bao nhiêu?" hoặc "Bật quạt làm mát".</div>
     </section>
 
     <!-- Event Recording Table (N06) -->
@@ -676,6 +692,7 @@
         const data = await res.json();
         if (res.ok && data.ok) {
           appendChat("bot", data.reply, data.tool_calls, data.latency_ms);
+          speakReply(data.reply);
           loadEvents();
         } else {
           appendChat("bot", `⚠️ ${data.detail || data.error || "Không thể kết nối Gemini"}`);
@@ -691,6 +708,99 @@
     async function resetChat() {
       await fetch("/api/chat/reset", { method: "POST" });
       document.getElementById("chatBox").innerHTML = `<div class="msg bot">Đã làm mới hội thoại. Bạn cần trợ lý hỗ trợ gì cho nhà kính?</div>`;
+    }
+
+    // ---- Vietnamese Voice Input (Web Speech API) + Optional TTS Readback ----
+    let speechRec = null;
+    let isListening = false;
+    let ttsEnabled = false;
+
+    function toggleTts() {
+      ttsEnabled = !ttsEnabled;
+      const btn = document.getElementById("ttsToggle");
+      btn.textContent = ttsEnabled ? "🔊 Đang bật đọc" : "🔇 Tắt đọc";
+      btn.className = ttsEnabled ? "on" : "";
+      if (!ttsEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+    }
+
+    function speakReply(text) {
+      if (!ttsEnabled || !window.speechSynthesis || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const clean = text.replace(/[*_`#]/g, "").replace(/\s+/g, " ").trim();
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = "vi-VN";
+        utter.rate = 1.05;
+        const voices = window.speechSynthesis.getVoices();
+        const viVoice = voices.find(v => (v.lang || "").toLowerCase().startsWith("vi"));
+        if (viVoice) utter.voice = viVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    function setMicUI(listening, hintText) {
+      isListening = listening;
+      const btn = document.getElementById("micBtn");
+      btn.classList.toggle("listening", listening);
+      btn.textContent = listening ? "🔴 Đang nghe..." : "🎙️ Nói";
+      if (hintText !== undefined) document.getElementById("voiceHint").textContent = hintText;
+    }
+
+    function toggleMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setMicUI(false, "⚠️ Trình duyệt này không hỗ trợ Web Speech API. Hãy mở http://127.0.0.1:8000/ bằng Chrome hoặc Edge.");
+        return;
+      }
+      if (isListening && speechRec) {
+        speechRec.stop();
+        return;
+      }
+
+      if (!speechRec) {
+        speechRec = new SR();
+        speechRec.lang = "vi-VN";
+        speechRec.interimResults = true;
+        speechRec.continuous = false;
+        speechRec.maxAlternatives = 1;
+
+        let finalTranscript = "";
+        speechRec.onstart = () => {
+          finalTranscript = "";
+          setMicUI(true, "🎙️ Đang nghe tiếng Việt... Hãy nói câu hỏi hoặc lệnh điều khiển nhà kính.");
+        };
+        speechRec.onresult = (event) => {
+          let interim = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const tr = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalTranscript += tr;
+            else interim += tr;
+          }
+          document.getElementById("chatInput").value = (finalTranscript + interim).trim();
+        };
+        speechRec.onerror = (event) => {
+          const msg = event.error === "not-allowed"
+            ? "⚠️ Trình duyệt chưa được cấp quyền Micro — bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép Microphone."
+            : (event.error === "no-speech" ? "Không nghe thấy giọng nói, hãy bấm 🎙️ Nói và thử lại." : `⚠️ Lỗi Mic: ${event.error}`);
+          setMicUI(false, msg);
+        };
+        speechRec.onend = () => {
+          setMicUI(false);
+          const spoken = document.getElementById("chatInput").value.trim();
+          if (spoken && document.getElementById("micAutoSend").checked) {
+            document.getElementById("voiceHint").textContent = `✅ Đã nhận giọng nói: "${spoken}"`;
+            sendChat();
+          } else if (spoken) {
+            document.getElementById("voiceHint").textContent = `✅ Đã điền: "${spoken}" — bấm Gửi lệnh để thực thi.`;
+          }
+        };
+      }
+
+      try {
+        speechRec.start();
+      } catch (e) {
+        setMicUI(false, `⚠️ Không mở được Micro: ${e.message}`);
+      }
     }
 
     function connectWS() {
