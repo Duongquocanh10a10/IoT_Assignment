@@ -127,7 +127,13 @@ class VisionEngine:
             if source in {"esp32_cam", "webcam", "paused"}:
                 self.source = source
             if capture_url is not None and capture_url.strip():
-                self.capture_url = capture_url.strip()
+                url = capture_url.strip()
+                if not url.startswith(("http://", "https://")):
+                    url = "http://" + url
+                # Auto-append /capture when user enters bare ESP32-CAM base IP
+                if url.rstrip("/").count("/") == 2:
+                    url = url.rstrip("/") + "/capture"
+                self.capture_url = url
             if capture_interval_sec is not None:
                 self.capture_interval_sec = max(0.5, min(30.0, float(capture_interval_sec)))
             self.latest_result["source"] = self.source
