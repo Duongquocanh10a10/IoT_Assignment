@@ -142,6 +142,23 @@
       max-width: 760px; width: 100%; padding: 16px;
     }
     .modal-box img { width: 100%; max-height: 68vh; object-fit: contain; border-radius: 8px; background: #000; margin-top: 10px; }
+
+    /* Gemini LLM Chat Panel (N01) */
+    .chat-box {
+      height: 270px; overflow-y: auto; background: #0a1322; border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg { max-width: 86%; padding: 9px 12px; border-radius: 10px; font-size: 13px; white-space: pre-wrap; }
+    .msg.user { align-self: flex-end; background: linear-gradient(135deg, #065f46, #0e7490); color: #fff; }
+    .msg.bot  { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+    .tool-trace { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .tool-chip {
+      font-size: 11px; padding: 2px 7px; border-radius: 6px;
+      background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.45); color: #e9d5ff;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    .quick-prompts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .quick-prompts button { font-size: 12px; padding: 5px 10px; background: #0d182b; color: #cbd5e1; }
   </style>
 </head>
 <body>
@@ -158,6 +175,7 @@
       <span id="pSerial" class="pill"><span class="dot"></span>Serial: --</span>
       <span id="pCoreiot" class="pill"><span class="dot"></span>CoreIOT: --</span>
       <span id="pAi" class="pill"><span class="dot"></span>AI: Loading</span>
+      <span id="pLlm" class="pill"><span class="dot"></span>LLM: --</span>
       <span id="pMode" class="pill">Mode: --</span>
     </div>
   </header>
@@ -299,6 +317,31 @@
       </div>
     </section>
 
+    <!-- Gemini LLM Virtual Assistant (N01) -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">🤖 Trợ lý ảo AI Nhà kính — Gemini LLM Function Calling (N01)</div>
+        <div class="row" style="margin-top:0;">
+          <span id="llmMeta" class="badge ok">gemini-4-hydrogen</span>
+          <button onclick="resetChat()" style="padding:5px 10px;font-size:12px;">Làm mới chat</button>
+        </div>
+      </div>
+      <div class="quick-prompts">
+        <button onclick="askQuick('Tình trạng nhiệt độ, độ ẩm, ánh sáng và độ ẩm đất hiện tại của nhà kính thế nào?')">📊 Tình trạng hiện tại?</button>
+        <button onclick="askQuick('Bật quạt làm mát giúp tôi rồi báo độ trễ thực thi')">🌀 Bật quạt làm mát</button>
+        <button onclick="askQuick('Tắt quạt và chuyển nhà kính về chế độ AUTO giúp tôi')">⚙️ Tắt quạt & về AUTO</button>
+        <button onclick="askQuick('Kiểm tra lịch sử cảnh báo và sự kiện gần đây của nhà kính')">📋 Lịch sử cảnh báo</button>
+        <button onclick="askQuick('Chụp ảnh mới từ camera ESP32-S3 và phân tích sức khỏe lá cây ngay bây giờ')">📷 Chẩn đoán lá ngay</button>
+      </div>
+      <div id="chatBox" class="chat-box">
+        <div class="msg bot">Xin chào! Mình là <strong>Trợ lý ảo Nhà kính Thông minh (Gemini 4)</strong>. Bạn có thể hỏi tình trạng cảm biến, tra lịch sử cảnh báo, chụp ảnh chẩn đoán bệnh lá, hoặc ra lệnh trực tiếp (VD: <em>"Bật đèn Grow LED giúp tôi"</em>, <em>"Tưới nước 5 giây"</em>).</div>
+      </div>
+      <form class="row" onsubmit="event.preventDefault(); sendChat();">
+        <input id="chatInput" type="text" placeholder="Nhập câu hỏi hoặc lệnh tiếng Việt cho Trợ lý ảo Gemini..." autocomplete="off" />
+        <button id="chatBtn" type="submit" class="primary">Gửi lệnh ✨</button>
+      </form>
+    </section>
+
     <!-- Event Recording Table (N06) -->
     <section class="card">
       <div class="card-head">
@@ -436,6 +479,12 @@
 
       const st = s.storage || {};
       document.getElementById("cRows").textContent = `SQLite: ${st.telemetry_rows ?? 0} mẫu | ${st.event_rows ?? 0} sự kiện`;
+
+      const llm = s.llm || {};
+      setPill("pLlm", llm.ready ? `LLM: ${llm.model}` : "LLM: OFF", llm.ready ? "ok" : "warn");
+      document.getElementById("llmMeta").textContent = llm.ready
+        ? `${llm.model} · ${llm.total_tool_calls ?? 0} tool calls`
+        : (llm.last_error || "Chưa cấu hình GEMINI_API_KEY");
     }
 
     function drawChart() {
@@ -574,6 +623,75 @@
       document.getElementById("snapModal").classList.add("open");
     }
     function closeModal() { document.getElementById("snapModal").classList.remove("open"); }
+
+    function appendChat(role, text, toolCalls, latencyMs) {
+      const box = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      if (toolCalls && toolCalls.length) {
+        const trace = document.createElement("div");
+        trace.className = "tool-trace";
+        toolCalls.forEach(tc => {
+          const chip = document.createElement("span");
+          chip.className = "tool-chip";
+          const argStr = Object.entries(tc.args || {}).map(([k, v]) => `${k}=${v}`).join(", ");
+          chip.textContent = `🔧 ${tc.name}(${argStr}) · ${tc.elapsed_ms}ms`;
+          trace.appendChild(chip);
+        });
+        div.appendChild(trace);
+      }
+      const p = document.createElement("div");
+      p.textContent = text;
+      div.appendChild(p);
+      if (latencyMs) {
+        const meta = document.createElement("div");
+        meta.style.cssText = "font-size:11px;color:#94a3b8;margin-top:5px;";
+        meta.textContent = `⚡ ${latencyMs} ms`;
+        div.appendChild(meta);
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function askQuick(text) {
+      document.getElementById("chatInput").value = text;
+      sendChat();
+    }
+
+    async function sendChat() {
+      const input = document.getElementById("chatInput");
+      const btn = document.getElementById("chatBtn");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      appendChat("user", text);
+      btn.disabled = true;
+      btn.textContent = "Đang xử lý...";
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          appendChat("bot", data.reply, data.tool_calls, data.latency_ms);
+          loadEvents();
+        } else {
+          appendChat("bot", `⚠️ ${data.detail || data.error || "Không thể kết nối Gemini"}`);
+        }
+      } catch (e) {
+        appendChat("bot", `❌ Lỗi kết nối Gateway: ${e.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Gửi lệnh ✨";
+      }
+    }
+
+    async function resetChat() {
+      await fetch("/api/chat/reset", { method: "POST" });
+      document.getElementById("chatBox").innerHTML = `<div class="msg bot">Đã làm mới hội thoại. Bạn cần trợ lý hỗ trợ gì cho nhà kính?</div>`;
+    }
 
     function connectWS() {
       const proto = location.protocol === "https:" ? "wss" : "ws";

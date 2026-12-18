@@ -1,0 +1,101 @@
+{
+  "ruleChain": {
+    "name": "Smart Greenhouse Alert & Notification RuleChain (T12-T13)",
+    "type": "CORE",
+    "firstRuleNodeId": null,
+    "root": false,
+    "debugMode": false,
+    "configuration": null,
+    "additionalInfo": {
+      "description": "Filter temperature > 35C, soil_moisture < 40%, or AI disease_detected == true -> Create Alarm -> Send Notification"
+    }
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Check Greenhouse Anomaly",
+        "debugMode": false,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "var highTemp = (msg.temperature !== undefined && msg.temperature > 35.0);\nvar drySoil = (msg.soil_moisture !== undefined && msg.soil_moisture < 40);\nvar leafDisease = (msg.disease_detected === true);\nreturn highTemp || drySoil || leafDisease;"
+        },
+        "additionalInfo": {
+          "description": "Triggers when SHT20 temp > 35C, Soil < 40%, or YOLOv8n detects leaf disease",
+          "layoutX": 300,
+          "layoutY": 200
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "Create Greenhouse Alarm",
+        "debugMode": false,
+        "configuration": {
+          "scriptLang": "JS",
+          "alarmDetailsBuildJs": "var details = {};\nif (msg.temperature !== undefined) details.temperature = msg.temperature;\nif (msg.humidity !== undefined) details.humidity = msg.humidity;\nif (msg.soil_moisture !== undefined) details.soil_moisture = msg.soil_moisture;\nif (msg.ai_label !== undefined) details.ai_label = msg.ai_label;\nif (msg.disease_detected !== undefined) details.disease_detected = msg.disease_detected;\nreturn details;",
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": true,
+          "alarmType": "Greenhouse Anomaly Alert",
+          "severity": "CRITICAL",
+          "propagate": true,
+          "propagateToOwner": true,
+          "propagateToTenant": true,
+          "dynamicSeverity": false
+        },
+        "additionalInfo": {
+          "description": "Creates CRITICAL alarm propagated to Tenant Admin",
+          "layoutX": 620,
+          "layoutY": 120
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
+        "name": "Clear Greenhouse Alarm",
+        "debugMode": false,
+        "configuration": {
+          "scriptLang": "JS",
+          "alarmDetailsBuildJs": "return { clearedBy: 'SmartGreenhouseRuleChain', msg: msg };",
+          "alarmType": "Greenhouse Anomaly Alert"
+        },
+        "additionalInfo": {
+          "description": "Clears active alarm when all sensor & AI values return to safe range",
+          "layoutX": 620,
+          "layoutY": 290
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.notification.TbNotificationNode",
+        "name": "Send CoreIOT Notification (T13)",
+        "debugMode": false,
+        "configuration": {
+          "templateId": null,
+          "targets": []
+        },
+        "additionalInfo": {
+          "description": "After importing, double-click this node to pick your CoreIOT Alarm Notification Template & Recipients (Tenant Admin).",
+          "layoutX": 940,
+          "layoutY": 120
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 1,
+        "type": "True"
+      },
+      {
+        "fromIndex": 0,
+        "toIndex": 2,
+        "type": "False"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 3,
+        "type": "Created"
+      }
+    ],
+    "ruleChainConnections": null
+  }
+}

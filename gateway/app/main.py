@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+import httpx
 import uvicorn
 from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,6 +24,7 @@ from pydantic import BaseModel, Field
 
 from app.config import GATEWAY_ROOT, GatewaySettings, load_settings
 from app.coreiot.client import CoreIOTGatewayClient
+from app.llm.assistant import GreenhouseAssistant
 from app.serial_bridge.bridge import SerialBridge
 from app.storage.database import GreenhouseDatabase
 from app.vision.engine import VisionEngine
@@ -44,6 +47,10 @@ class VisionConfigRequest(BaseModel):
     source: str | None = Field(None, description="esp32_cam | webcam | paused")
     capture_url: str | None = None
     capture_interval_sec: float | None = Field(None, ge=0.5, le=30.0)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
 
 
 class GatewayRuntime:
@@ -71,6 +78,114 @@ class GatewayRuntime:
             settings=settings,
             on_result=self._on_vision_result,
         )
+        self.assistant = GreenhouseAssistant(
+            settings=settings,
+            tool_handlers={
+                "get_current_greenhouse_status": self._tool_get_status,
+                "get_recent_events": self._tool_get_events,
+                "control_actuator": self._tool_control_actuator,
+                "get_telemetry_summary": self._tool_get_summary,
+                "capture_and_diagnose_plant": self._tool_capture_and_diagnose,
+            },
+        )
+
+    def _notify_telegram_async(self, text: str) -> None:
+        """Optional Telegram Alert Mirror (T13) when TELEGRAM_BOT_TOKEN & CHAT_ID are set."""
+        if not self.settings.telegram_bot_token or not self.settings.telegram_chat_id:
+            return
+
+        def _send() -> None:
+            try:
+                url = f"https://api.telegram.org/bot{self.settings.telegram_bot_token}/sendMessage"
+                with httpx.Client(timeout=5.0) as client:
+                    client.post(url, json={"chat_id": self.settings.telegram_chat_id, "text": text})
+            except Exception as exc:
+                logger.warning("Telegram alert failed: %s", exc)
+
+        threading.Thread(target=_send, name="TelegramAlert", daemon=True).start()
+
+    # ----- Gemini LLM Function Calling Tools (N01) -----
+    def _tool_get_status(self) -> dict[str, Any]:
+        return {
+            "telemetry": self.latest_telemetry,
+            "vision": {
+                k: self.vision.get_status().get(k)
+                for k in (
+                    "status",
+                    "ai_label",
+                    "ai_confidence",
+                    "disease_detected",
+                    "inference_ms",
+                    "green_ratio",
+                    "lesion_ratio",
+                    "timestamp",
+                )
+            },
+            "thresholds": {
+                "temp_high_c": self.settings.temp_high_c,
+                "soil_low_pct": self.settings.soil_low_pct,
+            },
+            "serial_connected": self.serial_bridge.connected,
+            "coreiot_connected": self.coreiot.connected,
+        }
+
+    def _tool_get_events(self, limit: int = 10, severity: str = "all") -> dict[str, Any]:
+        items = self.db.get_recent_events(limit=max(1, min(int(limit), 30)), severity=str(severity))
+        return {
+            "count": len(items),
+            "events": [
+                {
+                    "id": e["id"],
+                    "timestamp": e["timestamp"],
+                    "source": e["source"],
+                    "event_type": e["event_type"],
+                    "severity": e["severity"],
+                    "summary": e["summary"],
+                    "has_image": bool(e.get("image_path")),
+                }
+                for e in items
+            ],
+        }
+
+    def _tool_control_actuator(
+        self,
+        actuator: str,
+        state: bool,
+        duration_sec: int = 0,
+        led_mode: int | None = None,
+    ) -> dict[str, Any]:
+        act = str(actuator).strip().lower()
+        dur = max(0, min(60, int(duration_sec or 0)))
+        if act == "pump":
+            val = 1 if state else 0
+            if val == 1:
+                dur = max(1, min(15, dur if dur > 0 else 5))
+        elif act == "led":
+            if not state:
+                val = 0
+            else:
+                val = int(led_mode) if (led_mode is not None and 1 <= int(led_mode) <= 4) else 4
+        elif act == "buzzer":
+            val = 1 if state else 0
+            dur = dur if dur > 0 else 3
+        elif act in {"fan", "mode"}:
+            val = 1 if state else 0
+        else:
+            return {"ok": False, "error": f"Thiết bị không hợp lệ: {actuator}"}
+
+        return self.execute_control(act, val, dur, target_node=1, source="LLM_ASSISTANT")
+
+    def _tool_get_summary(self, minutes: int = 30) -> dict[str, Any]:
+        return self.db.get_telemetry_summary(minutes=max(1, min(int(minutes), 1440)))
+
+    def _tool_capture_and_diagnose(self) -> dict[str, Any]:
+        res, _ = self.vision.capture_once()
+        if res is None:
+            return {
+                "ok": False,
+                "error": self.vision.latest_result.get("last_error") or "Không thể chụp ảnh từ camera",
+            }
+        return {"ok": True, "vision": {k: v for k, v in res.items() if k != "detections"}}
 
     def start(self, loop: asyncio.AbstractEventLoop) -> None:
         self._loop = loop
@@ -130,6 +245,7 @@ class GatewayRuntime:
             )
             if ev_id:
                 self._broadcast_ws({"type": "event", "event_id": ev_id})
+                self._notify_telegram_async(f"⚠️ [Smart Greenhouse] Nhiệt độ cao: {temp:.1f}°C (ngưỡng {self.settings.temp_high_c}°C)")
 
         soil = data.get("soil")
         if soil is not None and int(soil) < self.settings.soil_low_pct:
@@ -195,6 +311,8 @@ class GatewayRuntime:
             )
             if ev_id:
                 self._broadcast_ws({"type": "event", "event_id": ev_id})
+                if is_disease:
+                    self._notify_telegram_async(f"🚨 [Smart Greenhouse AI] {summary}")
 
         # 3. Push live AI result to WebSocket dashboard (T10)
         self._broadcast_ws({"type": "vision", "data": self.vision.get_status()})
@@ -337,9 +455,10 @@ class GatewayRuntime:
     def get_full_state(self) -> dict[str, Any]:
         return {
             "gateway": self.settings.gateway_name,
-            "stage": 4,
+            "stage": 5,
             "telemetry": self.latest_telemetry,
             "vision": self.vision.get_status(),
+            "llm": self.assistant.get_status(),
             "thresholds": {
                 "temp_high_c": self.settings.temp_high_c,
                 "soil_low_pct": self.settings.soil_low_pct,
@@ -475,6 +594,20 @@ async def api_control(req: ControlRequest) -> dict[str, Any]:
     if not res.get("ok"):
         raise HTTPException(status_code=502, detail=res.get("error", "Control command failed"))
     return res
+
+
+@app.post("/api/chat")
+async def api_chat(req: ChatRequest) -> dict[str, Any]:
+    res = await asyncio.to_thread(runtime.assistant.chat, req.message)
+    if not res.get("ok"):
+        raise HTTPException(status_code=502, detail=res.get("error", "Gemini assistant error"))
+    return res
+
+
+@app.post("/api/chat/reset")
+async def api_chat_reset() -> dict[str, Any]:
+    runtime.assistant.reset_history()
+    return {"ok": True, "message": "Đã làm mới hội thoại trợ lý ảo."}
 
 
 @app.websocket("/ws/live")
