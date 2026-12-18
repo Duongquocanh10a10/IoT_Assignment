@@ -125,8 +125,21 @@ void initTftDisplay() {
 
     applyTabInit(g_tabProfileIdx);
     g_tftReady = true;
+#endif
+}
 
-    showTftBootStatus("SMART GREENHOUSE", "Node 1 - Booting...");
+void reinitTftDisplay() {
+#if !TFT_ENABLED
+    return;
+#else
+    if (!g_tftReady) {
+        initTftDisplay();
+        return;
+    }
+    // Wait for mechanical relay coil switching transient / 3.3V dip to settle
+    delay(80);
+    applyTabInit(g_tabProfileIdx);
+    drawTftStaticLayout();
 #endif
 }
 

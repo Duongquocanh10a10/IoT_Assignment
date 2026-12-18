@@ -33,6 +33,8 @@ static bool g_autoPoll = true;
 static uint32_t g_lastPollMs = 0;
 static uint32_t g_lastTftSyncMs = 0;
 static uint32_t g_lastAutoPumpMs = 0;
+static bool g_prevRelayPump = false;
+static bool g_prevRelayFan  = false;
 static SensorReading g_latestReading{};
 static uint8_t g_mode = MODE_AUTO;
 static ControlThresholds g_thresholds = {DEFAULT_TEMP_HIGH_C, DEFAULT_SOIL_LOW_PCT};
@@ -44,7 +46,16 @@ static String getActiveIpString() {
 }
 
 static void syncTftScreen(bool forceRedraw = false) {
-    updateTftDisplay(g_latestReading, getActuatorState(), g_mode,
+    ActuatorState act = getActuatorState();
+    // Mechanical relay coils powered from Grove D3-D4 can cause a brief 3.3V/EMI
+    // transient that resets the ST7735 controller; auto-recover immediately!
+    if (act.pump != g_prevRelayPump || act.fan != g_prevRelayFan) {
+        g_prevRelayPump = act.pump;
+        g_prevRelayFan  = act.fan;
+        reinitTftDisplay();
+        forceRedraw = true;
+    }
+    updateTftDisplay(g_latestReading, act, g_mode,
                      g_thresholds, getEspNowStats(), getActiveIpString(), forceRedraw);
 }
 

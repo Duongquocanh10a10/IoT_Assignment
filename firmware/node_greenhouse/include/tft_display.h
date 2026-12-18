@@ -13,6 +13,7 @@
 // ==============================================================================
 
 void initTftDisplay();
+void reinitTftDisplay();
 void showTftBootStatus(const char* line1, const char* line2 = nullptr);
 void drawTftStaticLayout();
 void updateTftDisplay(const SensorReading& reading,
