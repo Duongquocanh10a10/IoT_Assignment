@@ -33,8 +33,9 @@ static const uint8_t BRIDGE_MAC_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
 #define PIN_SOIL_MOISTURE_ADC   1    // A0 (GPIO1 / ADC1_CH0 — OhStem Soil Moisture Grove A0-A1)
 #define PIN_LIGHT_ADC           2    // A1 (GPIO2 / ADC1_CH1 — OhStem Light Sensor GL5528 Grove A1-A2)
-#define PIN_RELAY_PUMP          6    // D3 (GPIO6) -> Grove D3-D4 Relay CH1 (Water Pump)
-#define PIN_RELAY_FAN           7    // D4 (GPIO7) -> Grove D3-D4 Relay CH2 (Cooling Fan)
+#define PIN_RELAY_PUMP          6    // D3 (GPIO6) -> Grove D3-D4 Relay (Water Pump)
+#define PIN_RELAY_FAN           3    // A2 (GPIO3) -> Grove A2-A3 Relay (Cooling Fan, primary SIG)
+#define PIN_RELAY_FAN_ALT       4    // A3 (GPIO4) -> Grove A2-A3 secondary pin (mirrors Fan so both Grove wiring orders work)
 #define PIN_BUZZER              5    // D2 (GPIO5) -> Active Buzzer 5V
 #define PIN_NEOPIXEL            48   // Onboard RGB NeoPixel on OhStem YoloUNO (per official AITT-VN pins_arduino.h)
 #define PIN_LED_BUILTIN         48   // Onboard status LED on YoloUNO

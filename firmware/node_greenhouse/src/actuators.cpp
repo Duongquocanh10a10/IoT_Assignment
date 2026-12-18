@@ -18,12 +18,26 @@ static void writeRelay(int pin, bool on) {
 #endif
 }
 
+static void writeFanRelay(bool on) {
+    writeRelay(PIN_RELAY_FAN, on);
+#ifdef PIN_RELAY_FAN_ALT
+  #if PIN_RELAY_FAN_ALT >= 0
+    writeRelay(PIN_RELAY_FAN_ALT, on);
+  #endif
+#endif
+}
+
 void initActuators() {
     pinMode(PIN_RELAY_PUMP, OUTPUT);
     pinMode(PIN_RELAY_FAN, OUTPUT);
+#ifdef PIN_RELAY_FAN_ALT
+  #if PIN_RELAY_FAN_ALT >= 0
+    pinMode(PIN_RELAY_FAN_ALT, OUTPUT);
+  #endif
+#endif
     pinMode(PIN_BUZZER, OUTPUT);
     writeRelay(PIN_RELAY_PUMP, false);
-    writeRelay(PIN_RELAY_FAN, false);
+    writeFanRelay(false);
     digitalWrite(PIN_BUZZER, LOW);
 #if PIN_LED_BUILTIN != PIN_NEOPIXEL
     pinMode(PIN_LED_BUILTIN, OUTPUT);
@@ -60,7 +74,7 @@ void setPump(bool on, uint16_t duration_sec) {
 
 void setFan(bool on, uint16_t duration_sec) {
     g_state.fan = on;
-    writeRelay(PIN_RELAY_FAN, on);
+    writeFanRelay(on);
     if (on && duration_sec > 0) {
         g_state.fan_off_at_ms = millis() + (static_cast<uint32_t>(duration_sec) * 1000UL);
         Serial.printf("[Actuators] FAN  -> ON (auto-off in %us)\n", duration_sec);
