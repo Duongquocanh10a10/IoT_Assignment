@@ -127,25 +127,31 @@ class CoreIOTGatewayClient:
             client.subscribe("v1/gateway/rpc", qos=1)
             client.subscribe("v1/gateway/attributes", qos=1)
 
-            # Register / auto-provision child devices under this Gateway (T15)
+            # Register / auto-provision child devices under this Gateway (T15).
+            # Omit custom "type" so CoreIOT student/tenant accounts use the existing
+            # "default" device profile without requiring Device Profile creation rights.
             self._publish_json(
                 client,
                 "v1/gateway/connect",
-                {
-                    "device": self.settings.field_device_name,
-                    "type": self.settings.field_device_type,
-                },
+                {"device": self.settings.field_device_name},
             )
             self._publish_json(
                 client,
                 "v1/gateway/connect",
+                {"device": self.settings.vision_device_name},
+            )
+            # Also push Gateway own status telemetry so Greenhouse_PC_Gateway shows Active immediately
+            self._publish_json(
+                client,
+                "v1/devices/me/telemetry",
                 {
-                    "device": self.settings.vision_device_name,
-                    "type": self.settings.vision_device_type,
+                    "gateway_online": 1,
+                    "managed_devices": 2,
+                    "serial_port": self.settings.serial_port,
                 },
             )
             logger.info(
-                "Registered child devices on CoreIOT: %s, %s",
+                "Registered child devices on CoreIOT (default profile): %s, %s",
                 self.settings.field_device_name,
                 self.settings.vision_device_name,
             )
