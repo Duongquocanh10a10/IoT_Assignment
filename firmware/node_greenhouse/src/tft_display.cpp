@@ -79,11 +79,11 @@ static void hardwareResetTft() {
     if (PIN_TFT_RST >= 0) {
         pinMode(PIN_TFT_RST, OUTPUT);
         digitalWrite(PIN_TFT_RST, HIGH);
-        delay(30);
-        digitalWrite(PIN_TFT_RST, LOW);
         delay(50);
+        digitalWrite(PIN_TFT_RST, LOW);
+        delay(80);
         digitalWrite(PIN_TFT_RST, HIGH);
-        delay(150);
+        delay(180);
     }
 }
 

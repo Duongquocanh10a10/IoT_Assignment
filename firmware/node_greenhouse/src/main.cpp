@@ -307,13 +307,16 @@ void setup() {
     Serial.println("============================================================");
 
     initActuators();
-    initTftDisplay();
     initSensors();
-    showTftBootStatus("Connecting WiFi...", "Joining Bridge AP");
     initWiFiForEspNow();
     printMacAddress();
     initEspNowNode();
     initLocalWebserver(&g_latestReading, &g_mode, &g_thresholds, onLocalControlChanged);
+
+    // Initialize TFT AFTER Wi-Fi + ESP-NOW radio startup so the 3.3V TX calibration
+    // current spike never browns out / resets the ST7735 controller!
+    delay(300);
+    initTftDisplay();
 
     // Quick Green LED blink to signal ready
     setGrowLed(2);
