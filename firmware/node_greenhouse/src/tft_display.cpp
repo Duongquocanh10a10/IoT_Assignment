@@ -65,6 +65,7 @@ struct TftCache {
     String   soilStr;
     uint16_t soilCol = 0;
     String   lightStr;
+    uint16_t lightCol = 0;
     bool     pump = false;
     bool     fan = false;
     uint8_t  ledMode = 255;
@@ -332,9 +333,11 @@ void updateTftDisplay(const SensorReading& reading,
 
     // 5. Sensor Card 4: LIGHT
     String lightStr = String(reading.light_pct) + "%";
-    if (!g_cache.valid || g_cache.lightStr != lightStr) {
-        drawCardValue(86, 70, lightStr, COL_LIGHT);
+    uint16_t lightCol = (reading.light_pct < thresholds.light_low_pct) ? COL_SOIL_DRY : COL_LIGHT;
+    if (!g_cache.valid || g_cache.lightStr != lightStr || g_cache.lightCol != lightCol) {
+        drawCardValue(86, 70, lightStr, lightCol);
         g_cache.lightStr = lightStr;
+        g_cache.lightCol = lightCol;
     }
 
     // 6. Actuator Pills (y=92..110)

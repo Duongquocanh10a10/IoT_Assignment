@@ -5,6 +5,7 @@
 struct ControlThresholds {
     float   temp_high_c;
     uint8_t soil_low_pct;
+    uint8_t light_low_pct;
 };
 
 using StateChangedCallback = void (*)();

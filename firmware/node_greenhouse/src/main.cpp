@@ -22,6 +22,10 @@
   #define FALLBACK_LOCAL_AP_PASS "12345678"
 #endif
 
+#ifndef DEFAULT_LIGHT_LOW_PCT
+  #define DEFAULT_LIGHT_LOW_PCT  30
+#endif
+
 // ==============================================================================
 // Node 1: YoloUNO (ESP32-S3) — Stage 2 Field Sensor & Actuator Node
 //   - T02: Industrial SHT20 Modbus RS485 + OhStem GL5528 Light + OhStem Soil
@@ -35,7 +39,7 @@ static uint32_t g_lastTftSyncMs = 0;
 static uint32_t g_lastAutoPumpMs = 0;
 static SensorReading g_latestReading{};
 static uint8_t g_mode = MODE_AUTO;
-static ControlThresholds g_thresholds = {DEFAULT_TEMP_HIGH_C, DEFAULT_SOIL_LOW_PCT};
+static ControlThresholds g_thresholds = {DEFAULT_TEMP_HIGH_C, DEFAULT_SOIL_LOW_PCT, DEFAULT_LIGHT_LOW_PCT};
 
 static String getActiveIpString() {
     return (WiFi.status() == WL_CONNECTED)
@@ -102,7 +106,12 @@ static void initWiFiForEspNow() {
                   WiFi.softAPIP().toString().c_str());
 }
 
+static void runLocalAutoFailsafe(const SensorReading& r);
+
 static void onLocalControlChanged() {
+    if (g_mode == MODE_AUTO) {
+        runLocalAutoFailsafe(g_latestReading);
+    }
     // Push immediate telemetry snapshot over ESP-NOW & sync TFT when user toggles locally
     sendTelemetryPacket(g_latestReading, g_mode);
     syncTftScreen();
@@ -112,7 +121,7 @@ static void runLocalAutoFailsafe(const SensorReading& r) {
     if (g_mode != MODE_AUTO) return;
 
     ActuatorState act = getActuatorState();
-    // Hysteresis fan control on SHT20 temperature
+    // 1. Hysteresis cooling fan control on SHT20 temperature (ON >= temp_high_c, OFF <= temp_high_c - 2.0 C)
     if (r.sht20_ok) {
         if (!act.fan && r.temperature >= g_thresholds.temp_high_c) {
             Serial.printf("[AUTO] Temp %.1f C >= %.1f C -> Fan ON\n", r.temperature, g_thresholds.temp_high_c);
@@ -123,7 +132,23 @@ static void runLocalAutoFailsafe(const SensorReading& r) {
         }
     }
 
-    // Soil moisture pulse watering (max once every 60s when below threshold)
+    // 2. Hysteresis LED Relay control on GL5528 light % (ON < light_low_pct, OFF >= light_low_pct + 10%)
+    if (r.light_ok) {
+        uint8_t lightOffPct = (g_thresholds.light_low_pct <= 85)
+                                  ? static_cast<uint8_t>(g_thresholds.light_low_pct + 10)
+                                  : 95;
+        if (!act.led && r.light_pct < g_thresholds.light_low_pct) {
+            Serial.printf("[AUTO] Light %u%% < %u%% -> LED Relay ON\n",
+                          r.light_pct, g_thresholds.light_low_pct);
+            setGrowLed(1);
+        } else if (act.led && r.light_pct >= lightOffPct) {
+            Serial.printf("[AUTO] Light %u%% >= %u%% -> LED Relay OFF\n",
+                          r.light_pct, lightOffPct);
+            setGrowLed(0);
+        }
+    }
+
+    // 3. Soil moisture pulse watering (max once every 60s when below threshold)
     uint32_t now = millis();
     if (r.soil_ok && !act.pump && r.soil_pct < g_thresholds.soil_low_pct) {
         if (g_lastAutoPumpMs == 0 || (now - g_lastAutoPumpMs >= 60000UL)) {
@@ -151,6 +176,7 @@ static void processEspNowCommand(const CommandPacket& cmd) {
             setFan(cmd.value != 0, cmd.duration_sec);
             break;
         case 3: // LED
+            g_mode = MODE_MANUAL;
             setGrowLed(cmd.value);
             break;
         case 4: // BUZZER
@@ -159,6 +185,9 @@ static void processEspNowCommand(const CommandPacket& cmd) {
         case 5: // MODE (0=AUTO, 1=MANUAL)
             g_mode = (cmd.value == 0) ? MODE_AUTO : MODE_MANUAL;
             Serial.printf("[ESP-NOW] Mode -> %s\n", g_mode == MODE_AUTO ? "AUTO" : "MANUAL");
+            if (g_mode == MODE_AUTO) {
+                runLocalAutoFailsafe(g_latestReading);
+            }
             break;
         default:
             status = 1;
@@ -238,6 +267,9 @@ static void handleSerialCommand(char c) {
         case 'O':
             g_mode = (g_mode == MODE_AUTO) ? MODE_MANUAL : MODE_AUTO;
             Serial.printf("[Stage2] Mode -> %s\n", g_mode == MODE_AUTO ? "AUTO" : "MANUAL");
+            if (g_mode == MODE_AUTO) {
+                runLocalAutoFailsafe(g_latestReading);
+            }
             sendTelemetryPacket(g_latestReading, g_mode);
             break;
         case 'd':
@@ -275,6 +307,7 @@ static void handleSerialCommand(char c) {
             beepBuzzer(250);
             break;
         case '4':
+            g_mode = MODE_MANUAL;
             setGrowLed(st.led ? 0 : 1);
             sendTelemetryPacket(g_latestReading, g_mode);
             break;
@@ -323,6 +356,7 @@ void setup() {
 
     printHelp();
     g_latestReading = readAllSensors();
+    runLocalAutoFailsafe(g_latestReading);
     printSensorReading(g_latestReading);
     sendTelemetryPacket(g_latestReading, g_mode);
     syncTftScreen(true);

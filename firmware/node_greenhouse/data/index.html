@@ -56,7 +56,7 @@
     button.danger { background: #450a0a; border-color: #991b1b; color: #fecaca; }
     button.active { background: #0369a1; border-color: var(--blue); color: #fff; }
 
-    .form-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 14px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 14px; }
     @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
     label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
     input[type="number"] {
@@ -108,7 +108,7 @@
       <div class="card">
         <div class="metric-label"><span>Ánh sáng (GL5528 A1)</span><span>ADC1</span></div>
         <div class="metric-val" style="color:var(--purple);" id="vLight">-- %</div>
-        <div class="metric-sub">Raw: <b id="vLightRaw">-</b> (~<span id="vLux">0</span> lx)</div>
+        <div class="metric-sub">Raw: <b id="vLightRaw">-</b> | Ngưỡng đèn: <b id="subLightL">30%</b></div>
         <svg class="spark" id="spLight" viewBox="0 0 120 34" preserveAspectRatio="none"></svg>
       </div>
     </section>
@@ -163,6 +163,10 @@
             <label for="inSoilL">Ẩm đất bật bơm (%)</label>
             <input type="number" id="inSoilL" step="1" min="5" max="95" value="40" />
           </div>
+          <div>
+            <label for="inLightL">Ánh sáng bật đèn (%)</label>
+            <input type="number" id="inLightL" step="1" min="5" max="90" value="30" />
+          </div>
           <button class="on" style="height:38px;" onclick="saveThresholds()">Lưu</button>
         </div>
 
@@ -209,13 +213,14 @@
         document.getElementById('vSoilRaw').textContent = d.soil_raw;
         document.getElementById('vLight').textContent = `${d.light_pct} %`;
         document.getElementById('vLightRaw').textContent = d.light_raw;
-        document.getElementById('vLux').textContent = Math.round(d.lux);
         document.getElementById('subTempH').textContent = `${d.temp_high.toFixed(1)} °C`;
         document.getElementById('subSoilL').textContent = `${d.soil_low}%`;
+        document.getElementById('subLightL').textContent = `${d.light_low ?? 30}%`;
 
         if (!threshLoaded) {
           document.getElementById('inTempH').value = d.temp_high.toFixed(1);
           document.getElementById('inSoilL').value = d.soil_low;
+          document.getElementById('inLightL').value = d.light_low ?? 30;
           threshLoaded = true;
         }
 
@@ -260,7 +265,8 @@
     async function saveThresholds() {
       const th = document.getElementById('inTempH').value;
       const sl = document.getElementById('inSoilL').value;
-      const res = await fetch(`/api/thresholds?temp_high=${th}&soil_low=${sl}`, { method: 'POST' });
+      const ll = document.getElementById('inLightL').value;
+      const res = await fetch(`/api/thresholds?temp_high=${th}&soil_low=${sl}&light_low=${ll}`, { method: 'POST' });
       if (res.ok) { toast('Đã lưu ngưỡng tự động!'); refresh(); }
     }
 

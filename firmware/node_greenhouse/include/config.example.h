@@ -71,3 +71,4 @@ static const uint8_t BRIDGE_MAC_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 #define LOCAL_WEBSERVER_PORT    80
 #define DEFAULT_TEMP_HIGH_C     35.0f
 #define DEFAULT_SOIL_LOW_PCT    40
+#define DEFAULT_LIGHT_LOW_PCT   30   // Auto-ON LED Relay when light_pct < 30% (OFF at >= +10% hysteresis)

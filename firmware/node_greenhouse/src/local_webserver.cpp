@@ -12,6 +12,10 @@
   #include "config.example.h"
 #endif
 
+#ifndef DEFAULT_LIGHT_LOW_PCT
+  #define DEFAULT_LIGHT_LOW_PCT 30
+#endif
+
 static WebServer g_web(LOCAL_WEBSERVER_PORT);
 static bool g_fsMounted = false;
 static const SensorReading* g_reading = nullptr;
@@ -72,6 +76,7 @@ static void handleStatus() {
     uint8_t mode = g_mode ? *g_mode : MODE_AUTO;
     float tempHigh = g_thresh ? g_thresh->temp_high_c : DEFAULT_TEMP_HIGH_C;
     uint8_t soilLow = g_thresh ? g_thresh->soil_low_pct : DEFAULT_SOIL_LOW_PCT;
+    uint8_t lightLow = g_thresh ? g_thresh->light_low_pct : DEFAULT_LIGHT_LOW_PCT;
 
     String ip = getActiveIp();
     String ssid = (WiFi.status() == WL_CONNECTED) ? WiFi.SSID() : String(FALLBACK_LOCAL_AP_SSID);
@@ -85,7 +90,7 @@ static void handleStatus() {
         "\"light_pct\":%u,\"light_raw\":%d,\"lux\":%.0f,"
         "\"soil_pct\":%u,\"soil_raw\":%d,"
         "\"pump\":%u,\"fan\":%u,\"led_mode\":%u,\"mode\":\"%s\","
-        "\"temp_high\":%.1f,\"soil_low\":%u,"
+        "\"temp_high\":%.1f,\"soil_low\":%u,\"light_low\":%u,"
         "\"espnow_ready\":%s,\"espnow_seq\":%lu,\"espnow_tx\":%lu,\"espnow_ok\":%lu,\"espnow_fail\":%lu,\"espnow_loss_pct\":%.1f,\"espnow_rx\":%lu,"
         "\"wifi_ssid\":\"%s\",\"wifi_ch\":%d,\"rssi\":%d,\"ip\":\"%s\",\"fs_ok\":%s}",
         static_cast<unsigned long>(millis() / 1000UL),
@@ -94,7 +99,7 @@ static void handleStatus() {
         r.soil_pct, r.soil_raw,
         act.pump ? 1 : 0, act.fan ? 1 : 0, act.led_mode,
         (mode == MODE_AUTO) ? "AUTO" : "MANUAL",
-        tempHigh, soilLow,
+        tempHigh, soilLow, lightLow,
         en.ready ? "true" : "false",
         static_cast<unsigned long>(en.seq_id),
         static_cast<unsigned long>(en.tx_total),
@@ -130,6 +135,7 @@ static void handleControl() {
         if (g_mode) *g_mode = MODE_MANUAL;
         setFan(val != 0, dur);
     } else if (act == "led") {
+        if (g_mode) *g_mode = MODE_MANUAL;
         setGrowLed(static_cast<uint8_t>(val));
     } else if (act == "buzzer") {
         beepBuzzer(val > 50 ? static_cast<uint16_t>(constrain(val, 50, 1500)) : 250);
@@ -158,8 +164,14 @@ static void handleThresholds() {
         if (g_web.hasArg("soil_low")) {
             g_thresh->soil_low_pct = static_cast<uint8_t>(constrain(g_web.arg("soil_low").toInt(), 5, 95));
         }
-        Serial.printf("[WebUI] Thresholds updated: temp_high=%.1f C, soil_low=%u%%\n",
-                      g_thresh->temp_high_c, g_thresh->soil_low_pct);
+        if (g_web.hasArg("light_low")) {
+            g_thresh->light_low_pct = static_cast<uint8_t>(constrain(g_web.arg("light_low").toInt(), 5, 90));
+        }
+        Serial.printf("[WebUI] Thresholds updated: temp_high=%.1f C, soil_low=%u%%, light_low=%u%%\n",
+                      g_thresh->temp_high_c, g_thresh->soil_low_pct, g_thresh->light_low_pct);
+        if (g_onChanged) {
+            g_onChanged();
+        }
     }
     g_web.send(200, "application/json", "{\"ok\":true}");
 }
