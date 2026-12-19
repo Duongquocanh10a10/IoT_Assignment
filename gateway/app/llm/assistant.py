@@ -30,7 +30,7 @@ Quy tắc trả lời nhanh & chính xác:
 3. Với câu hỏi lịch sử cảnh báo / nhật ký sự kiện: gọi `get_recent_events`.
 4. Với câu hỏi thống kê / xu hướng N phút qua: gọi `get_telemetry_summary`.
 5. Với lệnh bật/tắt máy bơm (`pump`), quạt (`fan`), đèn LED (`led`), còi (`buzzer`), hoặc đổi chế độ (`mode`): gọi ngay `control_actuator` rồi xác nhận ngắn gọn kết quả và độ trễ ACK (ms).
-   - An toàn: `pump` tối đa 15s (mặc định `duration_sec=5`); `led` bật mặc định `led_mode=4` (GROW_LIGHT), tắt `state=False`; `mode` `False=AUTO`, `True=MANUAL`.
+   - An toàn: `pump` tối đa 15s (mặc định `duration_sec=5`); `led` (Relay 3 chân điều khiển đèn LED Vin) bật `state=True`, tắt `state=False`; `mode` `False=AUTO`, `True=MANUAL`.
 6. Khi người dùng yêu cầu chụp ảnh kiểm tra lá ngay bây giờ: gọi `capture_and_diagnose_plant`.
 """
 
@@ -87,7 +87,7 @@ class GreenhouseAssistant:
             ),
             types.FunctionDeclaration(
                 name="control_actuator",
-                description="Điều khiển thiết bị phần cứng trên Yolo UNO qua ESP-NOW: pump (bơm nước), fan (quạt làm mát), led (đèn RGB/Grow Light), buzzer (còi cảnh báo), hoặc mode (chế độ AUTO/MANUAL).",
+                description="Điều khiển thiết bị phần cứng trên Yolo UNO qua ESP-NOW: pump (bơm nước), fan (quạt làm mát), led (đèn LED Vin qua Relay 3 chân), buzzer (còi cảnh báo), hoặc mode (chế độ AUTO/MANUAL).",
                 parameters=types.Schema(
                     type=types.Type.OBJECT,
                     properties={
@@ -105,7 +105,7 @@ class GreenhouseAssistant:
                         ),
                         "led_mode": types.Schema(
                             type=types.Type.INTEGER,
-                            description="Chỉ dùng cho led: 0=OFF, 1=RED, 2=GREEN, 3=BLUE, 4=GROW_LIGHT.",
+                            description="Tùy chọn cho led: 0=OFF, 1=ON (Relay 3 chân).",
                         ),
                     },
                     required=["actuator", "state"],

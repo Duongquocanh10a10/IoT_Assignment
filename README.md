@@ -107,7 +107,7 @@ Chi tiết và biểu đồ 300 DPI xem tại [benchmarks/RESULTS_SUMMARY.md](be
 | **Relay Máy bơm (Pump)** | Grove `D3–D4` | `GPIO6` (`D3`) | Điều khiển máy bơm mini 5V–12V |
 | **Relay Quạt làm mát (Fan)** | Grove `A2–A3` | `GPIO3` (`A2`), `GPIO4` (`A3`) | Cấp nguồn ngoài độc lập |
 | **Còi báo động (Buzzer)** | `D2` | `GPIO5` | Kêu theo nhịp cảnh báo hoặc lệnh RPC `beepBuzzer` |
-| **LED RGB NeoPixel tích hợp** | Onboard RGB | `GPIO48` | Báo trạng thái hệ thống / điều khiển `setLed` |
+| **Relay 3 chân Đèn LED Vin** | `D13` (`IN`/`SIG`) | `GPIO48` | Điều khiển đèn LED Vin qua tiếp điểm `COM`–`NO` (`setLed`) |
 | **Màn hình TFT 1.8" SPI (128×160 ST7735)** | `D5, D6, D7, D10, D11, D12` | `GPIO8, 9, 10, 21, 38, 47` | SoftSPI (`SCK, MOSI, RST, DC, CS, BLK`), nguồn `3.3V` |
 
 ---
@@ -115,7 +115,7 @@ Chi tiết và biểu đồ 300 DPI xem tại [benchmarks/RESULTS_SUMMARY.md](be
 ## 6. Hướng dẫn Cài đặt & Khởi chạy nhanh (Đồng bộ Chương 6 Báo cáo)
 
 ### 6.1. Yêu cầu môi trường
-- **Phần cứng:** 1× OhStem Yolo UNO (ESP32-S3), 1× ESP32-S3 N16R8 CAM (OV5640), 1× SHT20 Modbus RS485 + nguồn 12V + mạch TTL-RS485, cảm biến độ ẩm đất, cảm biến ánh sáng GL5528, 2× Relay Grove (Bơm & Quạt), Buzzer, màn hình TFT 1.8" ST7735.
+- **Phần cứng:** 1× OhStem Yolo UNO (ESP32-S3), 1× ESP32-S3 N16R8 CAM (OV5640), 1× SHT20 Modbus RS485 + nguồn 12V + mạch TTL-RS485, cảm biến độ ẩm đất, cảm biến ánh sáng GL5528, 2× Relay Grove (Bơm & Quạt), 1× Relay 3 chân + Đèn LED Vin, Buzzer, màn hình TFT 1.8" ST7735.
 - **Phần mềm:** VS Code + **PlatformIO**, **Python 3.11+** (đã kiểm chứng trên Python 3.13), **Git**.
 
 ### 6.2. Cấu hình ban đầu (Tuyệt đối không commit mật khẩu/token thật)

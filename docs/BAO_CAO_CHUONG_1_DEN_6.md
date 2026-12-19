@@ -59,7 +59,7 @@ Nhóm xây dựng hệ thống **Nhà kính Thông minh (Smart Greenhouse IoT)**
 [NODE 1: OhStem Yolo UNO (ESP32-S3)]
   ├── SHT20 Modbus RS485 (T02: D8/D9, 9600bps FC04@0x0001)
   ├── Soil Moisture (A0) + Light GL5528 (A1)
-  ├── Relay Pump (Grove D3-D4), Relay Fan (Grove A2-A3), Buzzer (D2), RGB LED (GPIO48)
+  ├── Relay Pump (Grove D3-D4), Relay Fan (Grove A2-A3), Relay LED Vin (D13/GPIO48), Buzzer (D2)
   ├── TFT SPI 1.8" 128x160 ST7735 (D5/D6/D7/D10/D11/D12) — hiển thị tại chỗ
   └── Local Webserver LittleFS (T07) — điều khiển offline
            │
@@ -93,7 +93,7 @@ Nhóm xây dựng hệ thống **Nhà kính Thông minh (Smart Greenhouse IoT)**
   - Grove `A1-A2` (`GPIO2`) → Cảm biến ánh sáng OhStem GL5528.
   - Grove `D3-D4` (`GPIO6`) → Relay Máy bơm 5V *(nguồn 5V riêng, khóa an toàn tự ngắt tối đa 15s)*.
   - Grove `A2-A3` (`GPIO3/GPIO4`) → Relay Quạt làm mát 5V *(nguồn 5V riêng)*.
-  - `D2 (GPIO5)` → Còi Buzzer chủ động 5V; `D13 (GPIO48)` → LED RGB NeoPixel onboard.
+  - `D2 (GPIO5)` → Còi Buzzer chủ động 5V; `D13 (GPIO48)` → Relay 3 chân điều khiển đèn LED Vin thông thường.
   - `D5 (GPIO8)` `SCK`, `D6 (GPIO9)` `MOSI`, `D7 (GPIO10)` `RST`, `D10 (GPIO21)` `DC`, `D11 (GPIO38)` `CS`, `D12 (GPIO47)` `BLK` → Màn hình TFT SPI 1.8" 128×160 ST7735 (`3.3V`).
 - **Node 2 (ESP32-S3 N16R8 CAM — MAC `CC:68:C7:97:E7:50`):** Flash 16MB XMC (`XM25QH128AHIG`), 8MB OPI PSRAM, cảm biến ảnh OV5640 5MP (`XCLK = 10 MHz`), nối cổng USB-UART CH343 (`COM8`) với PC Gateway.
 

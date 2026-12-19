@@ -208,7 +208,7 @@ static void printHelp() {
     Serial.println("  [d] SHT20 Modbus RS485 diagnostic | [i] I2C scan | [p] ADC A0-A3 scan");
     Serial.println("  [t] Cycle TFT ST7735 color/tab profile (BLACK/GREEN/RED)");
     Serial.println("  [m] Print Node 1 MAC address");
-    Serial.println("  [1] Pump (10s) | [2] Fan | [3] Buzzer | [4] RGB LED | [0] ALL OFF");
+    Serial.println("  [1] Pump (10s) | [2] Fan | [3] Buzzer | [4] LED Relay (D13) | [0] ALL OFF");
     Serial.println("==================================================================");
 }
 
@@ -275,7 +275,7 @@ static void handleSerialCommand(char c) {
             beepBuzzer(250);
             break;
         case '4':
-            setGrowLed(st.led_mode + 1);
+            setGrowLed(st.led ? 0 : 1);
             sendTelemetryPacket(g_latestReading, g_mode);
             break;
         case '0':
@@ -318,9 +318,7 @@ void setup() {
     delay(300);
     initTftDisplay();
 
-    // Quick Green LED blink to signal ready
-    setGrowLed(2);
-    delay(250);
+    // Keep LED Relay cleanly OFF at startup (avoid unnecessary relay click on boot)
     setGrowLed(0);
 
     printHelp();

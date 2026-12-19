@@ -347,16 +347,8 @@ void updateTftDisplay(const SensorReading& reading,
         g_cache.fan = act.fan;
     }
     if (!g_cache.valid || g_cache.ledMode != act.led_mode) {
-        uint16_t ledBg = COL_OFF_BG;
-        const char* ledTxt = "LED";
-        switch (act.led_mode) {
-            case 1: ledBg = 0xD000; ledTxt = "LED:R"; break;
-            case 2: ledBg = 0x05A0; ledTxt = "LED:G"; break;
-            case 3: ledBg = 0x02BF; ledTxt = "LED:B"; break;
-            case 4: ledBg = 0xB19F; ledTxt = "GROW";  break;
-            default: break;
-        }
-        drawActuatorPill(108, 92, 50, 18, ledTxt, act.led_mode != 0, ledBg, COL_TEXT);
+        bool ledOn = (act.led_mode != 0);
+        drawActuatorPill(108, 92, 50, 18, ledOn ? "LED ON" : "LED", ledOn, COL_LIGHT, 0x0000);
         g_cache.ledMode = act.led_mode;
     }
 

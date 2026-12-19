@@ -173,10 +173,7 @@ class GatewayRuntime:
             if val == 1:
                 dur = max(1, min(15, dur if dur > 0 else 5))
         elif act == "led":
-            if not state:
-                val = 0
-            else:
-                val = int(led_mode) if (led_mode is not None and 1 <= int(led_mode) <= 4) else 4
+            val = 1 if state else 0
         elif act == "buzzer":
             val = 1 if state else 0
             dur = dur if dur > 0 else 3

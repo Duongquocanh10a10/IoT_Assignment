@@ -5,7 +5,7 @@ struct ActuatorState {
     bool     pump;
     bool     fan;
     bool     led;
-    uint8_t  led_mode;         // 0=Off, 1=Red, 2=Green, 3=Blue, 4=GrowWhite
+    uint8_t  led_mode;         // 0=OFF, 1=ON (3-pin Relay controlling external LED Vin)
     uint32_t pump_off_at_ms;   // 0 = no timer
     uint32_t fan_off_at_ms;    // 0 = no timer
 };

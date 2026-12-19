@@ -30,7 +30,7 @@ static const char FALLBACK_HTML[] PROGMEM = R"rawliteral(
 <div class="card">
 <button onclick="ctl('pump',1,10)">Bơm ON (10s)</button><button onclick="ctl('pump',0,0)">Bơm OFF</button>
 <button onclick="ctl('fan',1,0)">Quạt ON</button><button onclick="ctl('fan',0,0)">Quạt OFF</button>
-<button onclick="ctl('led',4,0)">Đèn Grow</button><button onclick="ctl('led',0,0)">Tắt Đèn</button>
+<button onclick="ctl('led',1,0)">Đèn ON</button><button onclick="ctl('led',0,0)">Đèn OFF</button>
 <button onclick="ctl('all_off',0,0)">Tắt tất cả</button>
 </div>
 <p><small>Tip: Chạy <code>pio run -t uploadfs</code> để nạp giao diện dashboard đầy đủ từ LittleFS.</small></p>

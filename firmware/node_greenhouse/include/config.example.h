@@ -36,9 +36,9 @@ static const uint8_t BRIDGE_MAC_ADDR[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 #define PIN_RELAY_PUMP          6    // D3 (GPIO6) -> Grove D3-D4 Relay (Water Pump)
 #define PIN_RELAY_FAN           3    // A2 (GPIO3) -> Grove A2-A3 Relay (Cooling Fan, primary SIG)
 #define PIN_RELAY_FAN_ALT       4    // A3 (GPIO4) -> Grove A2-A3 secondary pin (mirrors Fan so both Grove wiring orders work)
-#define PIN_BUZZER              5    // D2 (GPIO5) -> Active Buzzer 5V
-#define PIN_NEOPIXEL            48   // Onboard RGB NeoPixel on OhStem YoloUNO (per official AITT-VN pins_arduino.h)
-#define PIN_LED_BUILTIN         48   // Onboard status LED on YoloUNO
+#define PIN_BUZZER              5    // D2  (GPIO5)  -> Active Buzzer 5V
+#define PIN_RELAY_LED           48   // D13 (GPIO48) -> 3-pin Relay IN/SIG (External LED Vin)
+#define LED_RELAY_ACTIVE_LOW    1    // 1 = Active-LOW (LOW=ON), 0 = Active-HIGH (HIGH=ON, e.g. KY-019)
 
 // TFT SPI 1.8" 128x160 (ST7735) — uses free pins D5, D6, D7, D10, D11, D12
 #define TFT_ENABLED             1

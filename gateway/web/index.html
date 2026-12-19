@@ -290,12 +290,10 @@
             </div>
 
             <div class="ctrl-card">
-              <h3><span>💡 Đèn LED RGB</span><strong id="sLed">OFF</strong></h3>
+              <h3><span>💡 Đèn LED Vin (Relay D13)</span><strong id="sLed">OFF</strong></h3>
               <div class="ctrl-actions">
-                <button onclick="sendCtrl('led', 4, 0)">Grow</button>
-                <button onclick="sendCtrl('led', 2, 0)">Xanh</button>
-                <button onclick="sendCtrl('led', 1, 0)">Đỏ</button>
-                <button onclick="sendCtrl('led', 0, 0)">Tắt</button>
+                <button id="btnLedOn" onclick="sendCtrl('led', 1, 0)">Bật</button>
+                <button id="btnLedOff" onclick="sendCtrl('led', 0, 0)">Tắt</button>
               </div>
             </div>
 
@@ -442,7 +440,9 @@
       document.getElementById("btnPumpOn").className = t.pump ? "on" : "";
       document.getElementById("sFan").textContent = t.fan ? "ON" : "OFF";
       document.getElementById("btnFanOn").className = t.fan ? "on" : "";
-      document.getElementById("sLed").textContent = LED_NAMES[t.led ?? 0] || String(t.led);
+      const ledOn = Boolean(t.led);
+      document.getElementById("sLed").textContent = ledOn ? "ON" : "OFF";
+      document.getElementById("btnLedOn").className = ledOn ? "on" : "";
       const mode = t.mode || "AUTO";
       document.getElementById("sMode").textContent = mode;
       document.getElementById("btnAuto").className = mode === "AUTO" ? "on" : "";

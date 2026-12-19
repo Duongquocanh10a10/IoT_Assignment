@@ -123,29 +123,28 @@
         </div>
         <div class="act-grid">
           <div class="act-item">
-            <div class="act-top"><span>💧 Máy bơm tưới (D2)</span><span class="state-tag" id="tagPump">OFF</span></div>
+            <div class="act-top"><span>💧 Máy bơm tưới (D3)</span><span class="state-tag" id="tagPump">OFF</span></div>
             <div class="btn-row">
               <button class="on" onclick="sendCtrl('pump', 1, 10)">Bật 10s</button>
               <button onclick="sendCtrl('pump', 0, 0)">Tắt</button>
             </div>
           </div>
           <div class="act-item">
-            <div class="act-top"><span>🌀 Quạt làm mát (D3)</span><span class="state-tag" id="tagFan">OFF</span></div>
+            <div class="act-top"><span>🌀 Quạt làm mát (A2-A3)</span><span class="state-tag" id="tagFan">OFF</span></div>
             <div class="btn-row">
               <button class="on" onclick="sendCtrl('fan', 1, 0)">Bật</button>
               <button onclick="sendCtrl('fan', 0, 0)">Tắt</button>
             </div>
           </div>
           <div class="act-item">
-            <div class="act-top"><span>💡 Đèn quang hợp RGB</span><span class="state-tag" id="tagLed">OFF</span></div>
+            <div class="act-top"><span>💡 Đèn LED Vin (Relay D13)</span><span class="state-tag" id="tagLed">OFF</span></div>
             <div class="btn-row">
-              <button class="on" onclick="sendCtrl('led', 4, 0)">Grow</button>
-              <button onclick="sendCtrl('led', 2, 0)">Xanh</button>
+              <button class="on" onclick="sendCtrl('led', 1, 0)">Bật</button>
               <button onclick="sendCtrl('led', 0, 0)">Tắt</button>
             </div>
           </div>
           <div class="act-item">
-            <div class="act-top"><span>🔔 Còi cảnh báo (D4)</span><span class="state-tag">PULSE</span></div>
+            <div class="act-top"><span>🔔 Còi cảnh báo (D2)</span><span class="state-tag">PULSE</span></div>
             <div class="btn-row">
               <button onclick="sendCtrl('buzzer', 300, 0)">Kêu thử (0.3s)</button>
             </div>
@@ -234,8 +233,7 @@
         };
         setTag('tagPump', d.pump);
         setTag('tagFan', d.fan);
-        const ledNames = ['OFF', 'RED', 'GREEN', 'BLUE', 'GROW'];
-        setTag('tagLed', d.led_mode > 0, ledNames[d.led_mode] || 'OFF');
+        setTag('tagLed', d.led_mode > 0);
 
         document.getElementById('espnowPill').innerHTML = `ESP-NOW: <b>${d.espnow_ready ? 'CH' + d.wifi_ch : 'OFF'}</b>`;
         document.getElementById('wifiPill').innerHTML = `IP: <b>${d.ip}</b>`;
