@@ -1,227 +1,210 @@
-# Kịch bản Lời nói & Hướng dẫn Quay Video Demo Chi tiết — Smart Greenhouse IoT
+# Kịch bản Lời nói & Hướng dẫn Quay Video Demo — Smart Greenhouse IoT (Đồng bộ 100% Báo cáo Nhóm TEAM01)
 
-**Đề tài:** Hệ thống Giám sát, Điều khiển & Chẩn đoán Cây trồng trong Nhà kính Thông minh  
-**Nhóm thực hiện:** Dương Quốc Anh (`2410053`, Leader) · Nguyễn Huỳnh Gia Bửu (`2410364`) · Trần Ngọc Hùng Anh (`2410151`)  
-**Thời lượng chuẩn:** **~8 phút 45 giây** (nằm đẹp trong khung 5–10 phút của BTL, chứng minh đủ **100% 10 tiêu chí cốt lõi + Nâng cao `N01` + Tích hợp `N06`**).
-
----
-
-## PHẦN A — HƯỚNG DẪN SETUP QUAY ĐẸP & CHUYÊN NGHIỆP (KHÔNG CẦN DỰNG PHỨC TẠP)
-
-### 1. Bố cục khung hình "2 trong 1" (Picture-in-Picture bằng OBS Studio)
-Để giảng viên nhìn thấy **cùng lúc** thao tác bấm nút/nói giọng nói trên máy tính làm **Quạt quay, Bơm chạy, Đèn LED Vin sáng, màn TFT đổi số thật** mà không phải cắt ghép nhiều lần:
-1. Tải **OBS Studio** (miễn phí) trên Laptop, tạo 1 Scene độ phân giải **1920×1080 (30 FPS)** gồm 2 nguồn (Sources):
-   - **Lớp nền (100% màn hình):** `Display Capture` (quay màn hình Laptop).
-   - **Lớp góc dưới bên phải (~32–35% màn hình):** `Video Capture Device` lấy hình từ **điện thoại đặt trên giá đỡ** (dùng app **Iriun Webcam** hoặc **Camo** nối USB vào Laptop cho hình nét 1080p, không trễ).
-2. **Cách đặt điện thoại (góc quay phần cứng):**
-   - Đặt xéo góc 35–45° nhìn rõ toàn bộ bàn mạch: **Yolo UNO + màn hình TFT 1.8" (đọc rõ chữ số)** + **3 Relay (Bơm, Quạt có cánh dán miếng giấy nhỏ để thấy rõ lúc quay, Đèn LED Vin)** + **đầu dò SHT20** + **cảm biến ánh sáng GL5528** + **cảm biến độ ẩm đất** + **Node 2 ESP32-S3 Camera hướng về chậu cây/lá mẫu**.
-   - Giữ gọn dây nguồn và đảm bảo đủ ánh sáng phòng (tránh đèn chiếu thẳng làm lóa màn hình TFT).
-3. **Âm thanh:** Dùng tai nghe/mic rời gần miệng, tắt quạt gió phòng để tiếng nói rõ ràng và **Web Speech API (Mic tiếng Việt `N01`)** nhận diện chuẩn 100%, đồng thời bật **Desktop Audio** trong OBS để thu luôn giọng đọc phản hồi **TTS tiếng Việt** của Trợ lý ảo Gemini!
-
-### 2. Checklist chuẩn bị trước khi bấm Record (Pre-flight — 3 phút)
-- [ ] Bật **Mobile Hotspot `QuocAnh PC` (băng tần 2.4 GHz)** trên Laptop.
-- [ ] Cấp nguồn **12V** cho cảm biến **SHT20**, nguồn ngoài cho **Bơm / Quạt / Đèn LED Vin**, cắm USB **Node 1 (`COM20`)** & **Node 2 (`COM8`)**.
-- [ ] Kiểm tra màn hình **TFT 1.8"** trên Yolo UNO hiện rõ số `TEMP`, `HUMIDITY`, `SOIL`, `LIGHT`, `AUTO`, IP và chấm xanh ESP-NOW.
-- [ ] Mở PowerShell chạy PC IoT Gateway:
-  ```powershell
-  cd "c:\Users\QUOC ANH PC\Downloads\IoT_Assignment\gateway"
-  .\.venv\Scripts\python.exe -m app.main
-  ```
-- [ ] Mở sẵn **4 Tab Chrome** (phóng to 100%, ẩn thanh bookmark cho gọn):
-  - **Tab 1:** `http://192.168.137.115/` — **Local Webserver Yolo UNO (`T07`)** *(kiểm tra đúng IP hiện dưới góc trái màn TFT)*.
-  - **Tab 2:** `http://127.0.0.1:8000/` — **PC IoT Gateway Control Center (`T08`, `T09`, `T10`, `N01`, `N06`)** — kiểm tra cả 5 đèn trạng thái màu xanh (`WS: LIVE`, `Serial COM8: OK`, `CoreIOT: SYNCED`, `Telegram: OK`, `AI: YOLOv8n`).
-  - **Tab 3:** `https://app.coreiot.io/` — đăng nhập sẵn vào **CoreIOT** (`T15`, `T11`, `T12`, `T13`).
-  - **Tab 4:** Thư mục ảnh `benchmarks/charts/` mở sẵn 4 biểu đồ 300 DPI.
-- [ ] Mở sẵn **Telegram `@SmartgreenhouseIoTbot`** trên điện thoại (hoặc Telegram Desktop đặt gọn bên cạnh) để thấy tin nhắn + ảnh cảnh báo nhảy về ngay lập tức (`T13`).
-- [ ] Chuẩn bị sẵn **đạo cụ demo** ngay tầm tay:
-  1. **1 cốc nước nhỏ** (nhúng cảm biến độ ẩm đất).
-  2. **1 lá xanh khỏe** và **1 lá vàng/đốm bệnh** (hoặc ảnh in rõ nét lá bị bệnh đốm lá).
-  3. **Bàn tay** (che cảm biến ánh sáng GL5528) & **máy sấy tóc/hơi thở ấm** (hoặc chỉnh hạ ngưỡng nhiệt độ ngay trên Web `T07`).
+- **Đề tài:** Hệ thống Giám sát, Điều khiển và Chẩn đoán Cây trồng trong Nhà kính Thông minh (*Smart Greenhouse IoT*)
+- **Lớp / Nhóm:** `L01` — `TEAM01` | **GVHD:** TS. Lê Trọng Nhân
+- **Thành viên:**
+  1. **Dương Quốc Anh** (`2410053`, Leader — TV1): Phần 1, Phần 2 (`T02`, `T06`, `AUTO`, nhắc gọn `T07`)
+  2. **Nguyễn Huỳnh Gia Bửu** (`2410364` — TV2): Phần 3 (`T08`, `T10`, `T09`, `N06`)
+  3. **Trần Ngọc Hùng Anh** (`2410151` — TV3): Phần 4, Phần 5, Phần 6, Phần 7 (`T15`, `T11`, `T12`, `T13`, `N01`, `N02`, Chương 4–5)
+- **Thời lượng chuẩn:** **~7 phút 50 giây** *(gọn, mạch lạc, demo trực tiếp trên **Smart Greenhouse IoT Control Center** `http://127.0.0.1:8000/` và **CoreIOT** `app.coreiot.io`, đã lược bỏ thao tác dài trên Local IP Node 1 để dòng demo liền mạch không ngắt quãng)*.
 
 ---
 
-## PHẦN B — KỊCH BẢN LỜI NÓI CHI TIẾT THEO TỪNG TÍNH NĂNG (ÁNH XẠ 1-1 VỚI MÃ CÔNG NGHỆ)
+## PHẦN A — CHUẨN BỊ & SETUP GÓC QUAY (TRƯỚC KHI BẤM RECORD)
 
-> **Gợi ý chia người nói (nếu cả 3 thành viên cùng thuyết trình):**
-> - **Dương Quốc Anh (TV1):** Phần 1, Phần 2 (`T02`, `T06`, `T07`, `AUTO`).
-> - **Nguyễn Huỳnh Gia Bửu (TV2):** Phần 3 (`T08`, `T09`, `T10`, `N06`).
-> - **Trần Ngọc Hùng Anh (TV3):** Phần 4, Phần 5, Phần 6, Phần 7 (`T15`, `T11`, `T12`, `T13`, `N01`, Benchmark).
-> *(Nếu 1 người thuyết trình xuyên suốt, cứ đọc liền mạch từ Phần 1 → Phần 7).*
+### 1. Bố cục khung hình OBS Studio (1920×1080, 30 FPS — "2 trong 1")
+- **Nền chính (100% màn hình):** `Display Capture` ghi màn hình Laptop.
+- **Khung PiP góc dưới bên phải (~32–35% màn hình):** Webcam điện thoại (qua app **Iriun Webcam** hoặc **Camo** nối USB) đặt trên giá đỡ góc 35–45°, nhìn rõ **mô hình nhà kính 30×30×40 cm** qua tấm Mica trong suốt:
+  - **Khoang Cây (trái):** Chậu cây thật (`Ø13,4×35 cm`), Quạt 5V (dán 1 mẩu giấy nhỏ ở cánh quạt để thấy rõ lúc quay), ly nước + bơm chìm, đầu dò **SHT20** treo cao 22 cm, **Đèn LED Vin**, và **Node 2 ESP32-S3 CAM** gắn mép trên-trước nghiêng 25°.
+  - **Khoang Khô (phải):** Bo **Yolo UNO**, **màn hình TFT 1.8"** (hướng thẳng ra camera để đọc rõ chữ số `TEMP / HUM / SOIL / LIGHT / AUTO / LED ON / FAN ON`) và **3 Relay**.
+- **Âm thanh trong OBS:** Bật cả **Mic** lẫn **Desktop Audio** để thu rõ giọng đọc tiếng Việt TTS (`N02`) của Trợ lý ảo Gemini.
+
+### 2. Chỉ cần mở sẵn đúng 3 Tab trình duyệt (rất gọn!)
+1. **Tab 1:** `http://127.0.0.1:8000/` — **Smart Greenhouse IoT Control Center** *(dùng xuyên suốt cho `T02`, `T06`, `T08`, `T09`, `T10`, `N06`, `N01`, `N02` — kiểm tra cả 5 đèn xanh: `WS: LIVE`, `Serial COM8: OK`, `CoreIOT: SYNCED`, `Telegram: OK`, `AI: YOLOv8n`)*.
+2. **Tab 2:** `https://app.coreiot.io/` — **CoreIOT Cloud** *(mở sẵn trang Thiết bị / Dashboard `Smart Greenhouse Monitor & Control` / RuleChain cho `T15`, `T11`, `T12`, `T13`)*.
+3. **Tab 3:** Thư mục `benchmarks/charts/` mở sẵn 4 biểu đồ 300 DPI (`fig4_1` → `fig4_4`).
+- *(Mở thêm trên điện thoại hoặc cửa sổ phụ)*: **Telegram `@SmartgreenhouseIoTbot`** (`T13`).
+- *(Tùy chọn 10 giây cho `T07` — nếu muốn giữ trọn minh chứng hình ảnh khớp Bảng A Báo cáo)*: Mở sẵn một tab nhỏ `http://<IP-Node1>/` ở cuối cùng, chỉ cần lướt qua 5–10 giây khi giới thiệu cơ chế dự phòng mất Internet, **không cần thao tác lặp lại**.
+
+### 3. Đạo cụ để sẵn ngay cạnh mô hình
+- **1 ly nước nhỏ** (hoặc rút nhẹ cảm biến đất ra không khí để kích độ ẩm thấp, rồi cắm lại vào đất ẩm/nước).
+- **1 lá xanh khỏe** (cây thật trong chậu) + **1 lá úa vàng/đốm nâu** (hoặc ảnh in lá bệnh đốm lá sắc nét để đưa trước camera OV5640).
+- **Bàn tay** (che cảm biến ánh sáng GL5528) & **máy sấy tóc mini / hơi thở ấm** (tăng nhiệt độ đầu dò SHT20 — hoặc minh họa qua ngưỡng AUTO).
 
 ---
 
-### PHẦN 1: GIỚI THIỆU NHÓM & KIẾN TRÚC TỔNG THỂ (`00:00 – 00:55`)
+## PHẦN B — KỊCH BẢN LỜI NÓI CHI TIẾT TỪNG PHẦN (KHỚP 100% BÁO CÁO)
 
-- **Mã chứng minh:** Tổng quan kiến trúc hệ thống đa tầng (`Edge Field Node ↔ Vision/Bridge Node ↔ PC IoT Gateway ↔ CoreIOT Cloud & AI`).
+---
+
+### PHẦN 1: GIỚI THIỆU NHÓM, MÔ HÌNH VẬT LÝ & KIẾN TRÚC 3 TẦNG (`00:00 – 00:55`)
+
+- **Ánh xạ Báo cáo:** Trang bìa, Mục 1.5 (Mô hình 30×30×40 cm), Mục 2.1 (Hình 2.1 — Kiến trúc 3 tầng).
 - **Góc quay & Thao tác:**
-  - Mở hình/slide sơ đồ kiến trúc (hoặc `README.md`) trên màn hình chính; phóng to nhẹ góc camera phần cứng, tay chỉ lần lượt vào **Node 1 (Yolo UNO + SHT20 + TFT + 3 Relay)** → **Node 2 (ESP32-S3 OV5640 CAM)** → **Laptop chạy PC Gateway**.
-- **Lời nói mẫu:**
-  > "Xin chào thầy Lê Trọng Nhân. Nhóm chúng em gồm 3 thành viên: Dương Quốc Anh, Nguyễn Huỳnh Gia Bửu và Trần Ngọc Hùng Anh. Hôm nay nhóm xin trình bày và demo thực tế Bài tập lớn môn Internet of Things với đề tài: **Hệ thống Giám sát, Điều khiển và Chẩn đoán Cây trồng trong Nhà kính Thông minh**.
+  - Để **Tab 1 (`Smart Greenhouse IoT Control Center`)** trên màn hình chính; phóng to khung camera quay cận cảnh toàn bộ **mô hình nhà kính 30×30×40 cm**, tay chỉ rõ 2 khoang: **Khoang Cây** (bên trái, vách Mica trong suốt) và **Khoang Khô** (bên phải, chứa mạch Yolo UNO, TFT, 3 Relay, nguồn rời).
+- **Lời nói mẫu (TV1 — Dương Quốc Anh):**
+  > "Xin chào thầy Lê Trọng Nhân. Chúng em là **Nhóm TEAM01 — Lớp L01**, gồm 3 thành viên: **Dương Quốc Anh**, **Nguyễn Huỳnh Gia Bửu** và **Trần Ngọc Hùng Anh**. Hôm nay nhóm xin demo thực tế Bài tập lớn môn Internet of Things với đề tài: **Hệ thống Giám sát, Điều khiển và Chẩn đoán Cây trồng trong Nhà kính Thông minh — Smart Greenhouse IoT**.
   >
-  > Về kiến trúc tổng thể, hệ thống được chia làm 3 tầng hoạt động đồng bộ theo thời gian thực:
-  > - **Tầng Thiết bị biên (Field Layer)** gồm **Node 1 là mạch OhStem Yolo UNO ESP32-S3** kết nối cảm biến công nghiệp **SHT20 Modbus RS485**, cảm biến độ ẩm đất, cảm biến ánh sáng, màn hình **TFT 1.8 inch** hiển thị tại chỗ, còi báo động và **3 kênh Relay** điều khiển độc lập Máy bơm, Quạt làm mát và Đèn LED chiếu sáng.
-  > - **Tầng Cầu nối & Thị giác (Vision Bridge)** là **Node 2 — ESP32-S3 N16R8 tích hợp camera OV5640**, vừa thu hình ảnh cây trồng qua Wi-Fi, vừa làm cầu nối không dây **ESP-NOW hai chiều** với Node 1 rồi truyền về máy tính qua USB-UART.
-  > - **Tầng Gateway & Cloud** gồm **PC IoT Gateway viết bằng Python FastAPI** chạy trực tiếp mô hình **AI YOLOv8n** phát hiện bệnh lá, lưu nhật ký sự kiện vào **SQLite**, tích hợp **Trợ lý ảo Gemini LLM điều khiển bằng giọng nói tiếng Việt**, đồng thời đồng bộ hoàn toàn với nền tảng **CoreIOT** và **Telegram Bot**.
+  > Trước mặt thầy là mô hình nhà kính thực tế kích thước **30 × 30 × 40 cm** bằng Formex 5 mm và Mica trong suốt, được thiết kế tách biệt **2 khoang chống nước**:
+  > - **Khoang Cây** bên trái bố trí chậu cây thật, hệ thống tưới bơm chìm 5V, quạt thông gió, đèn chiếu sáng LED, cảm biến công nghiệp **SHT20** treo cao 22 cm và **Node 2 — ESP32-S3 OV5640 Camera** gắn ở mép trên nghiêng 25 độ nhìn thẳng xuống tán lá.
+  > - **Khoang Khô** bên phải chứa **Node 1 — OhStem Yolo UNO**, màn hình **TFT 1.8 inch**, 3 kênh Relay và nguồn rời 12V/5V nối chung mass chống sụt áp.
   >
-  > Sau đây nhóm xin demo trực tiếp từng nhóm công nghệ đã hiện thực."
+  > Toàn bộ hệ thống vận hành theo **kiến trúc 3 tầng**: tầng thiết bị biên **Node 1 & Node 2** giao tiếp không dây **ESP-NOW hai chiều (`T06`)** → tầng **PC IoT Gateway FastAPI (`T08`)** chạy AI **YOLOv8n (`T09`)**, WebSocket UI (`T10`) và SQLite (`N06`) → và tầng **CoreIOT Cloud (`T15`, `T11`, `T12`, `T13`)** cùng **Trợ lý ảo Gemini giọng nói tiếng Việt (`N01`, `N02`)**. Sau đây nhóm xin demo trực tiếp toàn bộ tính năng."
 
 ---
 
-### PHẦN 2: CẢM BIẾN CÔNG NGHIỆP (`T02`), ESP-NOW 2 CHIỀU (`T06`), WEBSERVER LOCAL (`T07`) & CHẾ ĐỘ `AUTO` (`00:55 – 02:35`)
+### PHẦN 2: CẢM BIẾN CÔNG NGHIỆP (`T02`), ESP-NOW (`T06`) & CHẾ ĐỘ `AUTO` TẠI CHỖ (`00:55 – 02:20`)
 
-- **Mã chứng minh:** **`T02`** (SHT20 RS485) · **`T06`** (ESP-NOW 2 chiều) · **`T07`** (Webserver trên Yolo UNO) · Logic **`AUTO`** cục bộ (ánh sáng thấp → bật Đèn LED, nhiệt độ cao → bật Quạt, đất khô → bật Bơm).
-- **Góc quay & Thao tác:**
-  1. Mở **Tab 1 (`http://192.168.137.115/`)** — giao diện Webserver chạy trực tiếp trên Yolo UNO (LittleFS).
-  2. **(Test `T02` SHT20):** Dùng tay nắm nhẹ hoặc hà hơi gần đầu dò cảm biến **SHT20** → chỉ màn hình **TFT** và ô **Nhiệt độ / Độ ẩm** trên Web tăng theo thời gian thực.
-  3. **(Test Cảm biến Đất):** Nhúng đầu cảm biến độ ẩm đất vào cốc nước → chỉ phần trăm trên TFT và Web vọt từ `0%` lên `> 80%`, rút ra lau khô.
-  4. **(Test Chế độ `AUTO` — Ánh sáng & Nhiệt độ):**
-     - Đảm bảo nút **`🤖 Tự động (AUTO)`** đang sáng xanh.
-     - **Lấy tay che kín cảm biến ánh sáng GL5528** → chỉ `% Ánh sáng` tụt xuống dưới `30%` → **Relay `D13` đóng tách, Đèn LED Vin bật sáng thật** và ô `LED ON` trên màn TFT sáng vàng! Bỏ tay ra để ánh sáng `≥ 40%` → **Đèn LED tự tắt** (giải thích cơ chế Hysteresis chống nhấp nháy).
-     - Trên Web `T07`, đổi ô **`Nhiệt độ bật quạt (°C)`** từ `35.0` xuống `24.0` (thấp hơn nhiệt độ phòng) → bấm **Lưu** → **Relay Quạt `A2-A3` tự động bật ngay lập tức**, quạt quay thật! Sau đó chỉnh lại về `35.0` → bấm **Lưu** → quạt tự tắt.
-  5. **(Test `T07` Thủ công & `T06` ESP-NOW):**
-     - Bấm nút **Bật Đèn / Bật Quạt / Bật Bơm / Kêu Còi** ngay trên Web `T07` → chỉ rõ mạch tự chuyển sang `MANUAL`, thiết bị đóng mở ngay lập tức **kể cả khi không cần Internet**.
-     - Chỉ vào khung **Thống kê ESP-NOW (`T06`)** trên Web `T07`: số gói gửi `TX / OK / Lỗi`, **Tỉ lệ mất gói `0.0%`**, nhấn mạnh Node 1 và Node 2 không hề có dây nối giữa chúng.
-- **Lời nói mẫu:**
-  > "Đầu tiên là nhóm công nghệ tầng nhúng gồm **`T02`**, **`T06`** và **`T07`**.
+- **Ánh xạ Báo cáo:** `F01–F05` · **`T02`** (SHT20 Modbus RS485 CRC-16 180 ms), **`T06`** (ESP-NOW 2 chiều 28B/10B/11B), **`AUTO` Hysteresis**, nhắc gọn **`T07`** (Webserver LittleFS dự phòng mất Internet).
+- **Góc quay & Thao tác (ngay trên Tab 1 — `Smart Greenhouse IoT Control Center` + Góc phần cứng):**
+  1. Chỉ 4 thẻ thông số thời gian thực trên **Smart Greenhouse IoT Control Center** (`Nhiệt độ`, `Độ ẩm không khí`, `Độ ẩm đất`, `Ánh sáng`) đang đồng bộ từng 3 giây với **màn hình TFT 1.8"** trong Khoang Khô.
+  2. **Test `T02` (SHT20 RS485):** Hà hơi hoặc thổi nhẹ gió ấm vào đầu dò **SHT20** → chỉ nhiệt độ và độ ẩm lập tức nhảy đồng thời trên **TFT** và trên **Control Center**.
+  3. **Test Độ ẩm đất (ADC1 A0):** Cắm cảm biến đất từ không khí vào đất ẩm / ly nước → thấy `% Độ ẩm đất` tăng vọt ngay trên TFT và Web.
+  4. **Test Chế độ `AUTO` (Hysteresis — Đèn LED `D13` & Quạt `A2-A3`):**
+     - Đảm bảo nút **`AUTO`** đang sáng xanh trên Control Center và TFT hiện `AUTO`.
+     - **Dùng tay che kín cảm biến ánh sáng GL5528** → ánh sáng tụt dưới `30%` → **Relay 3 chân trên `D13` đóng tách, Đèn LED Vin bật sáng thật trong Khoang Cây**, màn TFT đổi nhãn **`LED ON`** và Control Center cập nhật `ON`! Bỏ tay ra để ánh sáng `≥ 40%` → **Đèn LED tự tắt** (trễ ngưỡng 10%).
+     - *(Nếu có máy sấy mini / hơi ấm)*: Đưa nhẹ hơi ấm vào đầu dò SHT20 vượt `35°C` → **Quạt 5V tự động quay** (và tự tắt khi nguội dưới `33°C`, trễ ngưỡng 2°C). *(Nếu không dùng máy sấy, giải thích rõ cơ chế Hysteresis 35°C/33°C và bơm xung an toàn 5s khóa cứng 15s chống cháy bơm).*
+  5. **Chỉ `T06` & nhắc gọn `T07`:**
+     - Chỉ dòng **`ESP-NOW seq: ... | mất gói: 0`** trên thẻ Ánh sáng của Control Center → nhấn mạnh Node 1 không cắm dây nối sang Node 2 mà truyền gói nhị phân `TelemetryPacket` 28 byte không dây kênh 1 với **0% mất gói**.
+     - *(Tùy chọn 5–10 giây)*: Nếu muốn chứng minh hình ảnh `T07` khớp Bảng A, click nhanh sang tab `http://<IP-Node1>/` 5 giây rồi quay lại ngay Tab 1.
+- **Lời nói mẫu (TV1 — Dương Quốc Anh):**
+  > "Đầu tiên là tầng cảm biến và điều khiển biên gồm **`T02`**, **`T06`** và cơ chế tự động **`AUTO`**.
   >
-  > Đối với **`T02`**, nhóm sử dụng cảm biến công nghiệp **SHT20 giao tiếp Modbus RTU qua chuẩn RS485** cấp nguồn 12V. Thay vì dùng thư viện chặn vòng lặp lâu, nhóm tự viết driver Modbus CRC-16 với timeout 180 ms giúp mạch không bao giờ bị treo. Như thầy thấy, khi em hà hơi vào đầu dò SHT20, nhiệt độ và độ ẩm lập tức tăng trên cả **màn hình TFT 1.8 inch** lẫn giao diện Web. Tương tự, khi nhúng cảm biến độ ẩm đất vào nước, giá trị nhảy ngay lên hơn 80%.
+  > Trên bo Yolo UNO, nhóm kết nối cảm biến công nghiệp **SHT20 qua chuẩn Modbus RTU / RS485 (`T02`)** sử dụng module XY-017 tự đảo chiều. Nhóm tự viết driver đọc 2 thanh ghi `FC04` kèm kiểm tra **CRC-16** với timeout không chặn chỉ **180 ms** và cơ chế backoff 8 giây nếu mất nguồn 12V, nhờ đó vòng lặp chính không bao giờ bị treo. Như thầy thấy trên cả **màn hình TFT 1.8 inch** (vẽ vi sai `TftCache` chống nhấp nháy) lẫn giao diện **Smart Greenhouse IoT Control Center**, khi em hà hơi vào SHT20, nhiệt độ và độ ẩm phản hồi rất mượt; khi nhúng cảm biến độ ẩm đất vào nước, phần trăm độ ẩm đất nhảy tức thì.
   >
-  > Trên màn hình hiện tại là **`T07` — Webserver cục bộ** chạy trực tiếp trong bộ nhớ LittleFS của Yolo UNO, hoạt động hoàn toàn độc lập ngay cả khi nhà kính mất Internet.
+  > Toàn bộ dữ liệu này được Node 1 đóng gói nhị phân `TelemetryPacket` 28 byte kèm biến đếm `seq_id` và truyền không dây sang Node 2 qua **ESP-NOW hai chiều (`T06`)**. Trên giao diện đang hiển thị số gói liên tục tăng với **tỉ lệ mất gói bằng 0**.
   >
-  > Ở chế độ **`AUTO`**, mạch tự động bảo vệ cây trồng bằng cơ chế trễ ngưỡng Hysteresis chống đóng cắt relay liên tục:
-  > - Khi em **dùng tay che cảm biến ánh sáng** làm độ sáng tụt xuống dưới ngưỡng `30%`, **Relay 3 chân trên chân `D13` lập tức đóng bật Đèn LED chiếu sáng**, đồng thời màn hình TFT báo `LED ON`. Khi em bỏ tay ra ánh sáng vượt `40%`, đèn tự động tắt.
-  > - Tương tự với quạt làm mát theo nhiệt độ SHT20: để demo nhanh, em hạ ngưỡng bật quạt trên giao diện từ `35°C` xuống `24°C` và bấm Lưu — ngay lập tức **Quạt làm mát tự động quay**. Em đặt lại ngưỡng `35°C` thì quạt tự ngắt.
-  > - Khi người dùng chủ động bấm điều khiển thủ công Bơm, Quạt, Đèn hay Còi trên Web `T07`, mạch tự chuyển sang chế độ **`MANUAL`** để ưu tiên lệnh người dùng.
-  >
-  > Song song đó, ở khung dưới bên phải là **`T06` — Giao tiếp không dây ESP-NOW hai chiều**: toàn bộ gói dữ liệu telemetry gắn `seq_id` từ Node 1 đều được truyền không dây sang Node 2 và nhận gói xác nhận `ACK` ngược lại với **tỉ lệ mất gói đo thực tế là 0%**."
+  > Khi ở chế độ **`AUTO`**, Node 1 tự bảo vệ cây trồng hoàn toàn độc lập tại biên với cơ chế **trễ ngưỡng Hysteresis** chống đóng cắt relay liên tục:
+  > - Bây giờ em **che cảm biến ánh sáng GL5528** để cường độ tụt dưới `30%` — ngay lập tức **Relay 3 chân trên `D13` đóng bật Đèn LED chiếu sáng trong nhà kính**, màn TFT hiện `LED ON`. Khi em bỏ tay ra ánh sáng vượt `40%`, đèn tự động tắt.
+  > - Tương tự, khi nhiệt độ SHT20 đạt từ `35°C` trở lên quạt sẽ tự bật làm mát và tự tắt khi giảm về `33°C`; khi độ ẩm đất dưới `40%`, máy bơm tưới xung an toàn `5 giây` và có khóa cứng tối đa `15 giây` chống cháy bơm.
+  > - Ngoài ra, ngay trên Yolo UNO nhóm còn tích hợp sẵn **Local Webserver LittleFS (`T07`)** với cơ chế dự phòng Wi-Fi 3 tầng, cho phép truy cập điều khiển trực tiếp cả khi mất Internet và PC Gateway; trong buổi demo hôm nay nhóm thao tác tập trung ngay trên **Smart Greenhouse IoT Control Center** để thầy dễ theo dõi toàn chuỗi đồng bộ."
 
 ---
 
-### PHẦN 3: PC IOT GATEWAY (`T08`), LOCAL WEB UI (`T10`), AI VISION YOLOv8n (`T09`) & GHI NHẬN SỰ KIỆN (`N06`) (`02:35 – 04:20`)
+### PHẦN 3: PC IOT GATEWAY (`T08`), GIAO DIỆN LOCAL (`T10`), AI YOLOv8n (`T09`) & SỰ KIỆN SQLITE (`N06`) (`02:20 – 04:05`)
 
-- **Mã chứng minh:** **`T08`** (PC IoT Gateway) · **`T10`** (Web UI trên Gateway) · **`T09`** (AI YOLOv8n trên Gateway) · **`N06`** (Ghi nhận sự kiện bất thường + ảnh bằng chứng trong SQLite).
-- **Góc quay & Thao tác:**
-  1. Chuyển sang **Tab 2 (`http://127.0.0.1:8000/`)** — Giao diện **Smart Greenhouse Control Center (`T10`)**.
-  2. Chỉ chuột lần lượt lên 5 trạng thái xanh trên thanh header: `WS: LIVE`, `Serial COM8: OK`, `CoreIOT: SYNCED`, `Telegram: OK`, `AI: YOLOv8n`.
-  3. Chỉ 4 thẻ KPI thời gian thực + biểu đồ lịch sử đang chạy mượt qua **WebSocket** mà không cần reload trang.
-  4. Bấm nút **Bật Đèn / Tắt Đèn** hoặc **Bật Quạt** ngay trên Gateway `T10` → chỉ dòng log/toast báo `ACK` trong vài trăm mili-giây và phần cứng thật bật/tắt theo (chứng minh luồng **Gateway `T08` → USB-UART `COM8` → Node 2 → ESP-NOW `T06` → Node 1 → ACK ngược về**).
-  5. **Demo AI Vision `T09` (Trường hợp 1 — Lá khỏe):**
-     - Đưa **lá cây xanh khỏe** trước camera **ESP32-S3 OV5640** → bấm **`📸 Chụp & Chẩn đoán ngay`** (hoặc đợi auto-poll) → khung ảnh hiện kết quả màu xanh **`healthy_leaf`**, chỉ rõ thời gian suy luận chỉ ~**23–35 ms**.
-  6. **Demo AI Vision `T09` + Ghi nhận sự kiện `N06` (Trường hợp 2 — Lá bị bệnh):**
-     - Đưa **lá vàng/đốm bệnh** trước camera OV5640 → bấm **`📸 Chụp & Chẩn đoán ngay`** (có thể dùng thêm nút tải ảnh mẫu lá bệnh nếu cần so sánh rõ).
-     - Chỉ khung ảnh AI vẽ hộp khoanh vùng **`LESION`**, đổi nhãn đỏ **`⚠️ PHÁT HIỆN BỆNH LÁ`**.
-     - Kéo xuống bảng **Nhật ký Sự kiện (`N06` — SQLite)**: chỉ dòng sự kiện mức **`CRITICAL`** (`DISEASE_DETECTED`) vừa tự động được ghi nhận kèm thời gian → bấm nút **`🖼️ Xem ảnh`** để mở ảnh bằng chứng có sẵn khung nhận diện!
-- **Lời nói mẫu:**
-  > "Tiếp theo là tầng **PC IoT Gateway** gồm các tiêu chí **`T08`**, **`T09`**, **`T10`** và tính năng tích hợp **`N06`**.
+- **Ánh xạ Báo cáo:** `F06–F09` · **`T08`** (PC Gateway FastAPI + USB-UART NDJSON), **`T10`** (Zero-CDN WebSocket UI), **`T09`** (YOLOv8n + HSV 23,4 ms / 42,8 FPS), **`N06`** (Tự phát hiện & ghi nhận sự kiện SQLite WAL + ảnh bằng chứng).
+- **Góc quay & Thao tác (ngay trên Tab 1 — `http://127.0.0.1:8000/`):**
+  1. Chỉ chuột lên **5 đèn trạng thái xanh** trên thanh header: `WS: LIVE`, `Serial COM8: OK`, `CoreIOT: SYNCED`, `Telegram: OK`, `AI: YOLOv8n`.
+  2. **Test điều khiển 2 chiều từ PC Gateway (`T08` + `T10` + `T06` ACK):**
+     - Bấm nút **Bật Quạt** và **Bật Đèn LED** (rồi bấm **🔔 Bíp** còi Buzzer) ngay trong khung điều khiển của **Control Center**.
+     - Chỉ phần cứng trong nhà kính bật Quạt quay, bật Đèn LED sáng, còi kêu bíp, màn TFT đổi sang `MAN` + `FAN ON` + `LED ON`, đồng thời trên Web báo nhận **gói `ACK` kèm độ trễ RTT thực tế**. Sau đó bấm tắt lại.
+  3. **Test AI Vision `T09` — Trường hợp 1 (Lá xanh khỏe):**
+     - Giữ camera **OV5640** hướng vào tán lá cây xanh thật trong chậu → bấm **`📸 Chụp & Chẩn đoán ngay`**.
+     - Chỉ ảnh cập nhật với nhãn xanh **`healthy_leaf`**, chỉ số thời gian suy luận chỉ ~**23–35 ms** (đạt ~**42,8 FPS** trên CPU).
+  4. **Test AI Vision `T09` + Ghi nhận sự kiện `N06` — Trường hợp 2 (Lá bệnh):**
+     - Đưa **lá vàng/đốm bệnh** (hoặc ảnh in lá bệnh) vào trước camera OV5640 ở khoảng cách 16–25 cm → bấm **`📸 Chụp & Chẩn đoán ngay`**.
+     - Chỉ ảnh AI tự động **khoanh khung hộp đỏ `LESION`** (vì tỉ lệ tổn thương `≥ 12%`), nhãn chuyển đỏ **`⚠️ PHÁT HIỆN BỆNH LÁ`** (`yellowing_chlorosis` hoặc `brown_spot_disease`).
+     - Cuộn xuống bảng **Nhật ký Sự kiện (`N06`)**: chỉ dòng sự kiện mức **`CRITICAL`** (`DISEASE_DETECTED`) vừa được tự động ghi vào cơ sở dữ liệu **SQLite WAL** (kèm cơ chế chống lặp cooldown 15 giây) → bấm nút **`🖼️ Xem ảnh`** để bật ảnh bằng chứng đã vẽ khung nhận diện!
+- **Lời nói mẫu (TV2 — Nguyễn Huỳnh Gia Bửu):**
+  > "Tiếp theo em xin trình bày tầng **PC IoT Gateway** tương ứng các tiêu chí **`T08`**, **`T09`**, **`T10`** và tính năng nâng cao tích hợp **`N06`**.
   >
-  > Đây là giao diện giám sát và điều khiển cục bộ **`T10`** chạy trên **PC Gateway FastAPI (`T08`)** tại cổng `8000`. Trên thanh trạng thái, toàn bộ 5 kênh kết nối đều đang hoạt động xanh: WebSocket realtime, cầu nối Serial `COM8` với Node 2, đồng bộ Cloud CoreIOT, Bot Telegram và bộ máy AI YOLOv8n.
+  > Giao diện thầy đang thấy tại `http://127.0.0.1:8000/` là **Smart Greenhouse IoT Control Center (`T10`)**, viết thuần HTML/CSS/JS Zero-CDN cập nhật thời gian thực qua WebSocket từ **PC IoT Gateway Python FastAPI (`T08`)**. Trên thanh tiêu đề, cả 5 phân hệ đều đang hoạt động ổn định gồm WebSocket, cầu nối Serial `COM8` nhận NDJSON từ Node 2, kết nối MQTT CoreIOT, Bot Telegram và bộ máy AI YOLOv8n.
   >
-  > Khi em bấm bật đèn hoặc quạt từ PC Gateway, lệnh được đóng gói NDJSON qua USB xuống Node 2, bắn qua sóng ESP-NOW tới Node 1 để đóng relay, và Node 1 trả gói `ACK` xác nhận ngược về Gateway gần như tức thì.
+  > Khi em bấm điều khiển **Quạt**, **Đèn LED** hay **Còi Buzzer** trực tiếp trên Gateway, trình điều phối sẽ gán một mã `cmd_id` duy nhất, đẩy qua USB-UART sang Node 2 để bắn gói `CommandPacket` 10 byte qua ESP-NOW xuống Node 1. Sau khi đóng relay, Node 1 phản hồi gói `AckPacket` 11 byte giúp Gateway xác nhận chính xác trạng thái và đo độ trễ khứ hồi RTT.
   >
-  > Điểm nổi bật của Gateway là công nghệ **`T09` — AI Computer Vision chạy hoàn toàn cục bộ trên PC Gateway** kết hợp **YOLOv8n** và bộ phân tích vùng tổn thương lá theo không gian màu **HSV**:
-  > - Đầu tiên, khi em đưa **chiếc lá xanh khỏe** trước ống kính camera **ESP32-S3 OV5640** và bấm chụp, Gateway kéo ảnh qua LAN và suy luận chỉ mất khoảng **23 đến 35 mili-giây** (tương đương hơn **42 FPS**), kết luận trạng thái **`healthy_leaf`**.
-  > - Bây giờ em thay bằng **lá bị úa vàng / đốm bệnh**. Ngay lập tức mô hình AI khoanh vùng tổn thương `LESION`, bật cảnh báo đỏ **Phát hiện bệnh lá**.
-  > - Đồng thời, hệ thống tự động kích hoạt tính năng **`N06` — Ghi nhận sự kiện**: một bản ghi mức **`CRITICAL`** lập tức được lưu bền vững vào cơ sở dữ liệu **SQLite** cùng ảnh chụp đã vẽ khung bằng chứng. Khi bấm **Xem ảnh**, người vận hành có thể truy xuất lại chính xác thời điểm và hình ảnh lá bệnh."
+  > Điểm nhấn của tầng Gateway là công nghệ **`T09` — AI Thị giác máy tính chạy cục bộ ngay trên PC Gateway**, kết hợp mô hình phát hiện đối tượng **YOLOv8n** (`imgsz = 416`) với bộ phân tích diệp lục và vùng tổn thương trong không gian màu **HSV** (ngưỡng bệnh `≥ 12%` diện tích lá):
+  > - Đầu tiên, khi camera **OV5640** chụp tán lá cây xanh thật trong chậu, mô hình suy luận trên CPU chỉ mất khoảng **23 đến 35 mili-giây** — tương đương hơn **42 khung hình/giây** — và chẩn đoán đúng **`healthy_leaf`**.
+  > - Bây giờ em đưa **mẫu lá bị vàng / đốm nâu hoại tử** vào trước camera và bấm chẩn đoán. Ngay lập tức hệ thống khoanh vùng hộp đỏ **`LESION`** và bật cảnh báo đỏ **Phát hiện bệnh lá**.
+  > - Đồng thời, tính năng **`N06` — Tự động phát hiện và ghi nhận sự kiện** lập tức lưu bản ghi mức **`CRITICAL`** vào cơ sở dữ liệu **SQLite chạy chế độ WAL** không khóa luồng, kèm đường dẫn ảnh bằng chứng. Khi bấm **Xem ảnh**, người vận hành xem lại được đúng bức ảnh đã đánh dấu vùng bệnh."
 
 ---
 
-### PHẦN 4: ĐỒNG BỘ COREIOT GATEWAY API (`T15`) & DASHBOARD ĐIỀU KHIỂN 2 CHIỀU (`T11`) (`04:20 – 05:45`)
+### PHẦN 4: ĐỒNG BỘ COREIOT GATEWAY (`T15`) & DASHBOARD ĐIỀU KHIỂN RPC (`T11`) (`04:05 – 05:25`)
 
-- **Mã chứng minh:** **`T15`** (IoT Gateway trên CoreIOT quản lý đa thiết bị con) · **`T11`** (Template & Dashboard giám sát, điều khiển RPC từ xa trên CoreIOT).
-- **Góc quay & Thao tác:**
-  1. Chuyển sang **Tab 3 (`https://app.coreiot.io/`)**.
-  2. Vào mục **Thực thể → Thiết bị (Devices)**:
-     - Chỉ rõ 3 thực thể: **`Greenhouse_PC_Gateway`** (có tick **`Là cổng kết nối / Is gateway`**) tự động quản lý và đồng bộ 2 thiết bị con là **`Greenhouse_Node1`** (cảm biến & relay) và **`Greenhouse_CamNode`** (kết quả AI Vision).
-     - Mở nhanh tab **Telemetry mới nhất** của `Greenhouse_Node1` và `Greenhouse_CamNode` cho thấy số liệu đang nhảy từng giây qua giao thức MQTT Gateway API (`v1/gateway/telemetry`).
-  3. Mở **CoreIOT Dashboard (`T11`)**:
-     - Chỉ các đồng hồ đo (Temperature, Humidity, Soil Moisture, Light), biểu đồ chuỗi thời gian và trạng thái AI Vision.
-     - **Demo điều khiển RPC 2 chiều từ Cloud xuống phần cứng thật:** Gạt nút **Switch Control** bật **Đèn LED (`setLed`)** và bật **Quạt (`setFan`)** trên CoreIOT Dashboard → giữ mắt ở góc camera phần cứng để thấy **Relay Đèn sáng thật, Quạt quay thật, màn TFT đổi nhãn ngay lập tức**! Sau đó gạt tắt lại.
-- **Lời nói mẫu:**
-  > "Bây giờ nhóm xin chuyển sang nền tảng bắt buộc **CoreIOT** với hai tiêu chí **`T15`** và **`T11`**.
+- **Ánh xạ Báo cáo:** `F10–F11` · **`T15`** (CoreIOT IoT Gateway API `v1/gateway/*` quản lý 2 sub-device), **`T11`** (CoreIOT Dashboard `Smart Greenhouse Monitor & Control` + 4 công tắc RPC 2 chiều).
+- **Góc quay & Thao tác (Chuyển sang Tab 2 — `https://app.coreiot.io/`):**
+  1. Vào **Thực thể → Thiết bị (Devices)**:
+     - Chỉ rõ 3 thực thể: **`Greenhouse_PC_Gateway`** (đã bật cờ **`Là cổng kết nối / Is Gateway`**) tự động khởi tạo và đồng bộ **2 thiết bị con** là **`Greenhouse_Node1`** (cảm biến & relay) và **`Greenhouse_CamNode`** (kết quả AI Vision `ai_label`, `disease_detected`, `inference_ms`).
+     - Mở nhanh **Telemetry mới nhất** của 1 trong 2 thiết bị con để thấy số liệu đang cập nhật theo từng giây.
+  2. Mở Dashboard **`Smart Greenhouse Monitor & Control` (`T11`)**:
+     - Chỉ các thẻ chỉ số tức thời, biểu đồ lịch sử 4 đại lượng môi trường, thẻ trạng thái AI và **4 công tắc Switch Control RPC 2 chiều** (`setPump`, `setFan`, `setLed`, `setMode`, đã tối ưu RPC timeout `5000 ms`).
+     - **Demo điều khiển RPC 2 chiều từ Cloud xuống phần cứng thật:** Gạt công tắc bật **Quạt (`setFan`)** và bật **Đèn LED (`setLed`)** trên CoreIOT → nhìn khung PiP thấy **Quạt trong mô hình quay thật, Đèn LED bật sáng thật, màn hình TFT đổi trạng thái ngay lập tức**! Sau đó gạt tắt lại.
+- **Lời nói mẫu (TV3 — Trần Ngọc Hùng Anh):**
+  > "Tiếp theo em xin demo phần đồng bộ với nền tảng bắt buộc **CoreIOT** qua hai yếu tố **`T15`** và **`T11`**.
   >
-  > Đối với **`T15` — Đồng bộ IoT Gateway trên CoreIOT**: Thay vì để từng vi điều khiển mở kết nối MQTT riêng lẻ, PC Gateway của nhóm kết nối một phiên duy nhất tới `app.coreiot.io` dưới danh nghĩa **`Greenhouse_PC_Gateway`** được bật cờ *Is Gateway*. Thông qua chuẩn MQTT Gateway API (`v1/gateway/connect`, `v1/gateway/telemetry` và `v1/gateway/rpc`), hệ thống tự động tạo và đồng bộ chuẩn hai thiết bị con là **`Greenhouse_Node1`** chứa thông số môi trường và **`Greenhouse_CamNode`** chứa trạng thái chẩn đoán bệnh lá từ AI.
+  > Đối với **`T15` — Đồng bộ chuẩn IoT Gateway trên CoreIOT**: Thay vì để từng vi điều khiển mở kết nối riêng lên Cloud, PC Gateway duy trì đúng một phiên MQTT duy nhất tới `app.coreiot.io` dưới danh nghĩa **`Greenhouse_PC_Gateway`** bật cờ *Is Gateway*. Thông qua bộ topic chuẩn `v1/gateway/connect`, `v1/gateway/telemetry` và `v1/gateway/rpc`, hệ thống tự động đồng bộ hai thiết bị con là **`Greenhouse_Node1`** và **`Greenhouse_CamNode`** trên cùng một Access Token.
   >
-  > Mở **Dashboard giám sát và điều khiển từ xa (`T11`)**: Toàn bộ chỉ số nhiệt độ, độ ẩm, độ ẩm đất, ánh sáng và biểu đồ lịch sử đều được cập nhật trực tuyến theo thời gian thực.
+  > Mở **Dashboard giám sát và điều khiển từ xa (`T11`)**: Toàn bộ số liệu nhiệt độ, độ ẩm, độ ẩm đất, ánh sáng, biểu đồ chuỗi thời gian và kết quả AI đều hiển thị trực tuyến.
   >
-  > Bây giờ em sẽ demo điều khiển hai chiều qua **CoreIOT RPC**: khi em gạt công tắc bật **Đèn LED** và **Quạt** trên trình duyệt CoreIOT, lệnh RPC đi từ Cloud về PC Gateway, qua Serial sang Node 2 và truyền không dây ESP-NOW xuống Node 1. Như thầy quan sát ở góc phần cứng, **Đèn LED bật sáng và Quạt quay ngay tức thì**, đồng thời trạng thái `ACK` được đồng bộ ngược lên màn hình TFT và CoreIOT."
+  > Bây giờ em thực hiện điều khiển **RPC hai chiều từ CoreIOT**: khi em gạt công tắc bật **Quạt** và **Đèn LED** trên trình duyệt Cloud, yêu cầu RPC đi qua `v1/gateway/rpc` về PC Gateway, xuống Node 2 và qua ESP-NOW tới Node 1. Như thầy quan sát ở góc mô hình nhà kính, **Quạt quay và Đèn LED sáng ngay lập tức**, đồng thời trạng thái `ACK` được đồng bộ ngược về giao diện."
 
 ---
 
-### PHẦN 5: RULECHAIN TỰ ĐỘNG HÓA (`T12`) & CẢNH BÁO TỨC THÌ COREIOT + TELEGRAM (`T13`) (`05:45 – 06:50`)
+### PHẦN 5: RULECHAIN TỰ ĐỘNG HÓA (`T12`) & CẢNH BÁO ĐA KÊNH COREIOT + TELEGRAM (`T13`) (`05:25 – 06:25`)
 
-- **Mã chứng minh:** **`T12`** (RuleChain trên CoreIOT) · **`T13`** (Notification trên CoreIOT + Telegram Bot `@SmartgreenhouseIoTbot` gửi tin nhắn & ảnh về điện thoại).
-- **Góc quay & Thao tác:**
-  1. Trên CoreIOT, mở mục **Chuỗi quy tắc (Rule Chains)**:
-     - Mở nhanh **`Root Rule Chain`** chỉ nhánh `Save Timeseries --(Success)--> Smart Greenhouse Alerts` vừa nối.
-     - Mở **`Smart Greenhouse Alert & Notification RuleChain (T12-T13)`**: chỉ rõ luồng node **`Filter Script`** (`temp > 35 || soil < 40 || disease_detected == true`) → **`Create Alarm (CRITICAL)`** → **`Send Notification`**.
-  2. Bấm vào biểu tượng **Chuông thông báo đỏ** ở góc trên phải màn hình CoreIOT (và tab **Cảnh báo / Alarms**) để chứng minh các cảnh báo `CRITICAL` đã sinh tự động khi đất khô / phát hiện lá bệnh (`T13`).
-  3. Chuyển về **Tab 2 (`http://127.0.0.1:8000/`)** bấm nút **`📨 Telegram`** (hoặc giữ nguyên cảnh báo AI lá bệnh vừa phát hiện ở Phần 3) → **giơ điện thoại vào camera** (hoặc mở Telegram Desktop) hiển thị rõ tin nhắn cảnh báo từ **`@SmartgreenhouseIoTbot`** kèm **ảnh chụp thực tế từ camera OV5640**!
-- **Lời nói mẫu:**
-  > "Tiếp theo là **`T12` — RuleChain tự động hóa** và **`T13` — Hệ thống cảnh báo thông minh**.
+- **Ánh xạ Báo cáo:** `F11`, Mục 3.6.2 (Hình 3.4) · **`T12`** (`Smart Greenhouse Alert & Notification RuleChain`), **`T13`** (CoreIOT Notification Bell + Telegram Bot `@SmartgreenhouseIoTbot` gửi ảnh AI).
+- **Góc quay & Thao tác (Tab 2 CoreIOT + Điện thoại Telegram):**
+  1. Vào **Chuỗi quy tắc (Rule Chains)**:
+     - Mở nhanh **`Root Rule Chain`** chỉ nhánh `Save Timeseries --(Success)--> Smart Greenhouse Alerts`.
+     - Mở **`Smart Greenhouse Alert & Notification RuleChain`**: chỉ rõ 4 khối chính: `TbJsFilterNode` (`temperature > 35.0 || soil_moisture < 40 || disease_detected === true`) → nhánh **True** đi tới `TbCreateAlarmNode` (`CRITICAL`) → `TbNotificationNode` (`T13`); nhánh **False** đi tới `TbClearAlarmNode` (tự xóa cảnh báo khi về ngưỡng an toàn).
+  2. Bấm vào **biểu tượng Chuông thông báo đỏ** góc trên phải CoreIOT để cho thấy danh sách thông báo `Greenhouse Anomaly Alert` đã tự động sinh ra.
+  3. **Chứng minh kênh Telegram Bot (`T13`):** Giơ điện thoại mở **`@SmartgreenhouseIoTbot`** vào camera (hoặc bấm nút **`📨 Telegram`** trên Control Center) cho thấy tin nhắn cảnh báo tức thì **kèm ảnh chụp tán lá đã khoanh khung từ camera OV5640**!
+- **Lời nói mẫu (TV3 — Trần Ngọc Hùng Anh):**
+  > "Về khả năng xử lý thông minh và cảnh báo tức thì, nhóm hiện thực **`T12` — RuleChain** và **`T13` — Notification đa kênh**.
   >
-  > Trong **Root Rule Chain** trên CoreIOT, nhánh `Success` sau khối `Save Timeseries` được nối sang chuỗi **`Smart Greenhouse Alert & Notification RuleChain`**. Tại đây, node lọc kịch bản kiểm tra đồng thời các điều kiện bất thường như nhiệt độ vượt 35°C, độ ẩm đất dưới 40% hoặc cờ `disease_detected` từ AI YOLOv8n. Ngay khi có sự cố, RuleChain tự động sinh **Alarm mức `CRITICAL`** và đẩy **Notification** lên biểu tượng chuông thông báo trên CoreIOT.
+  > Trong **Root Rule Chain** trên CoreIOT, nhánh `Success` sau khối `Save Timeseries` chuyển tiếp dữ liệu sang chuỗi **`Smart Greenhouse Alert & Notification RuleChain`**. Tại đây, node lọc kịch bản kiểm tra đồng thời ba điều kiện: nhiệt độ trên `35°C`, độ ẩm đất dưới `40%`, hoặc cờ `disease_detected` bằng `true` từ AI. Khi phát hiện bất thường, hệ thống tự động tạo **Alarm mức `CRITICAL`** và đẩy thông báo tới **chuông cảnh báo trên CoreIOT**; ngược lại khi mọi thông số trở về mức an toàn, nhánh `False` tự gọi `Clear Alarm` để dọn cảnh báo cũ.
   >
-  > Không chỉ dừng ở web CoreIOT, nhóm còn tích hợp thêm kênh đẩy cảnh báo song song về điện thoại qua **Telegram Bot `@SmartgreenhouseIoTbot`**. Như thầy thấy trên điện thoại của em, khi hệ thống phát hiện bất thường hoặc bệnh lá, Telegram lập tức gửi tin nhắn kèm **ảnh chụp bằng chứng từ camera** để người quản lý nhà kính xử lý kịp thời dù đang ở bất cứ đâu."
+  > Song song với CoreIOT Notification, Gateway còn đẩy cảnh báo tức thì về điện thoại qua **Telegram Bot `@SmartgreenhouseIoTbot`**. Như thầy thấy trên màn hình điện thoại, người quản lý nhận được ngay thông báo chi tiết **kèm trực tiếp ảnh chụp tán lá từ camera OV5640**."
 
 ---
 
-### PHẦN 6: NÂNG CAO CHÍNH `N01` — TRỢ LÝ ẢO GEMINI LLM + ĐIỀU KHIỂN GIỌNG NÓI TIẾNG VIỆT (`06:50 – 08:10`)
+### PHẦN 6: NÂNG CAO CHÍNH `N01` (TRỢ LÝ ẢO GEMINI LLM) & TÍCH HỢP GIỌNG NÓI TIẾNG VIỆT `N02` (`06:25 – 07:25`)
 
-- **Mã chứng minh:** **`N01`** *(Tính năng nâng cao chính)* — Trợ lý ảo LLM (`gemini-3.1-flash-lite` Function Calling 5 công cụ IoT + Nhập giọng nói Mic tiếng Việt + Đọc phản hồi TTS).
-- **Góc quay & Thao tác:**
-  1. Quay lại **Tab 2 (`http://127.0.0.1:8000/`)**, tập trung vào khung **🤖 Trợ lý ảo AI Nhà kính** bên phải.
-  2. Bấm nút **`🔇 Tắt đọc`** chuyển thành **`🔊 Đang bật đọc`** (để OBS thu tiếng giọng đọc tiếng Việt).
-  3. **Lượt 1 — Hỏi đáp số liệu thời gian thực bằng giọng nói:**
-     - Bấm **`🎙️ Nói`** và nói rõ: *"Nhiệt độ, độ ẩm không khí và tình trạng hiện tại của nhà kính là bao nhiêu?"*
-     - Chờ **~1 giây** → Gemini trả lời chính xác từng con số SHT20/Soil/Light/AI hiện tại và đọc to bằng tiếng Việt!
-  4. **Lượt 2 — Ra lệnh điều khiển phần cứng thật bằng giọng nói (Function Calling):**
+- **Ánh xạ Báo cáo:** `F12`, Mục 3.7 (Bảng 3.3 — 5 công cụ Function Calling) · **`N01`** (`gemini-3.1-flash-lite` + `[LIVE SNAPSHOT]`) & **`N02`** (Web Speech API `vi-VN` + TTS đọc phản hồi).
+- **Góc quay & Thao tác (Quay về Tab 1 — `http://127.0.0.1:8000/`, khung 🤖 Trợ lý ảo AI Nhà kính):**
+  1. Bấm nút **`🔇 Tắt đọc`** chuyển sang **`🔊 Đang bật đọc`** (để OBS ghi lại tiếng giọng đọc tiếng Việt `N02`).
+  2. **Lượt 1 — Hỏi đáp trạng thái thời gian thực (~1 giây):**
+     - Bấm **`🎙️ Nói`** và nói rõ: *"Nhiệt độ, độ ẩm hiện tại của nhà kính và tình trạng lá cây thế nào?"*
+     - Chờ **~1 giây** → Gemini dựa trên `[LIVE SNAPSHOT]` trả lời đúng số liệu thật và đọc to tiếng Việt!
+  3. **Lượt 2 — Ra lệnh điều khiển phần cứng thật bằng Function Calling:**
      - Bấm **`🎙️ Nói`** và nói rõ: *"Bật quạt làm mát và bật đèn LED chiếu sáng giúp tôi."*
-     - Chỉ khung chat hiện badge gọi hàm **`🔧 control_actuator(...)`** → **nhìn góc camera phần cứng thấy Quạt quay thật, Đèn LED Vin bật sáng thật và màn TFT hiện `FAN ON` + `LED ON`!**
-  5. **Lượt 3 — Đa lượt & chuyển về tự động:**
-     - Bấm **`🎙️ Nói`** và nói: *"Tắt quạt, tắt đèn và chuyển hệ thống về chế độ tự động giúp tôi."*
-     - Phần cứng tắt sạch, màn TFT chuyển về **`AUTO`**!
-- **Lời nói mẫu:**
-  > "Cuối cùng là tính năng nâng cao chính **`N01` — Trợ lý ảo AI Nhà kính sử dụng Gemini LLM với cơ chế Function Calling** kết hợp nhập và đọc **giọng nói tiếng Việt**.
+     - Chỉ khung chat hiện badge gọi hàm **`🔧 control_actuator(...)`** → **khung PiP thấy Quạt quay thật, Đèn LED bật sáng thật, màn TFT cập nhật `FAN ON` + `LED ON`!**
+  4. **Lượt 3 — Đa lượt & đưa về chế độ tự động:**
+     - Bấm **`🎙️ Nói`** và nói: *"Tắt quạt, tắt đèn và chuyển hệ thống về chế độ tự động."*
+     - Quạt & Đèn tắt sạch, TFT quay về **`AUTO`**!
+- **Lời nói mẫu (TV3 — Trần Ngọc Hùng Anh):**
+  > "Phần nổi bật tiếp theo là tính năng nâng cao chính **`N01` — Trợ lý ảo AI sử dụng Google Gemini 3.1 Flash-Lite Function Calling** kết hợp tích hợp **`N02` — Điều khiển và phản hồi bằng giọng nói tiếng Việt** qua Web Speech API và SpeechSynthesis TTS.
   >
-  > Điểm tối ưu của nhóm là nhúng trực tiếp bản chụp trạng thái thời gian thực vào ngữ cảnh cho mô hình **`gemini-3.1-flash-lite`** với cấu hình suy luận tối giản, giúp tốc độ phản hồi chỉ còn khoảng **1 đến 1,7 giây**, đồng thời kết nối **5 công cụ IoT thật** để LLM vừa tra cứu lịch sử SQLite, vừa gọi camera chẩn đoán lá, vừa trực tiếp điều khiển phần cứng qua ESP-NOW.
-  >
-  > Bây giờ em bật chế độ đọc giọng nói và thao tác trực tiếp bằng micro:"
-  > *(Thực hiện 3 lượt nói demo ở trên — để AI trả lời và phần cứng chạy thật khoảng 45–50 giây).*
-  > "Như thầy thấy, Trợ lý ảo không chỉ trả lời đúng số liệu cảm biến thực tế mà còn tự động gọi hàm `control_actuator` điều khiển chính xác phần cứng thật và hiểu ngữ cảnh đa lượt."
+  > Nhóm đăng ký sẵn **5 công cụ IoT thật** cho mô hình gồm: đọc trạng thái nhà kính, truy vấn lịch sử sự kiện SQLite, thống kê dữ liệu, gọi camera chụp chẩn đoán lá, và `control_actuator` để điều khiển phần cứng qua ESP-NOW. Đồng thời nhờ kỹ thuật nhúng khối `[LIVE SNAPSHOT]` kèm cấu hình suy luận tối giản, tốc độ phản hồi chỉ còn khoảng **1 đến 1,7 giây**. Em xin bật chế độ đọc giọng nói và thao tác trực tiếp bằng micro:"
+  > *(Thực hiện 3 lượt nói demo ở trên — để AI trả lời, đọc giọng nói và phần cứng chạy thật).*
+  > "Như thầy thấy, Trợ lý ảo vừa trả lời chính xác dữ liệu cảm biến thật, vừa trực tiếp gọi hàm điều khiển phần cứng và hiểu ngữ cảnh hội thoại nhiều lượt."
 
 ---
 
-### PHẦN 7: TỔNG KẾT SỐ LIỆU THỰC NGHIỆM CHƯƠNG 4 & KẾT THÚC (`08:10 – 08:45`)
+### PHẦN 7: TỔNG KẾT SỐ LIỆU THỰC NGHIỆM CHƯƠNG 4, HẠN CHẾ & KẾT THÚC (`07:25 – 07:55`)
 
-- **Mã chứng minh:** Chương 4 Báo cáo (Đánh giá định lượng trên phần cứng thật).
-- **Góc quay & Thao tác:**
-  - Chuyển sang **Tab 4** lướt nhanh qua 4 biểu đồ 300 DPI (`fig4_1` → `fig4_4` trong `benchmarks/charts/`).
-- **Lời nói mẫu:**
-  > "Để đánh giá khách quan độ tin cậy của hệ thống, nhóm đã viết kịch bản benchmark đo đạc trực tiếp trên phần cứng thật:
-  > - Tỉ lệ mất gói **ESP-NOW** qua gần 1.500 gói đạt **0%**.
-  > - Độ trễ điều khiển **ESP-NOW hai chiều** đạt trung bình **35,5 ms** ở cấu hình lõi và trung vị **329,7 ms** khi chạy đồng bộ cả màn hình TFT cùng cảm biến RS485 — đều dưới mục tiêu 1 giây.
-  > - Thời gian suy luận **AI YOLOv8n** trên CPU chỉ **23,39 ms/khung hình**, đạt **42,8 FPS** — nhanh gấp 4,3 lần ngưỡng yêu cầu.
-  > - Thời gian phản hồi **Webserver cục bộ Yolo UNO** đạt trung bình **85,3 ms**, và **Trợ lý ảo Gemini** phản hồi trong khoảng **1,7 giây**.
+- **Ánh xạ Báo cáo:** Chương 4 (Bảng 4.1, Hình 4.1–4.4, Mục 4.3) & Chương 5 (Bảng 5.1, Mục 5.2–5.3).
+- **Góc quay & Thao tác (Chuyển sang Tab 3 — lướt nhanh 4 biểu đồ 300 DPI `fig4_1` → `fig4_4`):**
+  - Mở `fig4_1` → `fig4_2` → `fig4_3` → `fig4_4` (mỗi hình ~5–6 giây).
+- **Lời nói mẫu (TV3 — Trần Ngọc Hùng Anh):**
+  > "Cuối cùng là kết quả đo kiểm định lượng trên phần cứng thật tại Chương 4 của báo cáo:
+  > - Truyền thông không dây **ESP-NOW (`T06`)** đạt **0% mất gói** trên `1.484` gói liên tục; độ trễ điều khiển thuần đạt **35,5 ms** và khi chạy đầy đủ màn TFT đạt trung vị **329,7 ms** — đều dưới mục tiêu 1 giây.
+  > - **AI YOLOv8n + HSV (`T09`)** suy luận chỉ **23,39 ms/khung hình** trên CPU, đạt **42,8 FPS**, nhanh gấp 4,3 lần mục tiêu.
+  > - **Cảm biến SHT20 (`T02`)** ghi ổn định hơn `3.553` mẫu trong SQLite WAL (`±0,05°C`), và **Trợ lý ảo Gemini (`N01`)** hoàn tất cả hỏi đáp lẫn điều khiển phần cứng trong khoảng **1,7 giây**.
   >
-  > Như vậy nhóm đã hoàn thiện đầy đủ **10 tiêu chí công nghệ cốt lõi**, tính năng nâng cao **`N01`** cùng tích hợp **`N06`**. Em xin cảm ơn thầy đã theo dõi phần trình bày và demo của nhóm ạ!"
+  > Qua đo đạc, nhóm cũng chỉ rõ hai điểm cần tối ưu tiếp theo là tách tác vụ vẽ SoftSPI TFT sang nhân Core 0 bằng FreeRTOS và nâng cấp `esp_http_server` đa kết nối trên Node 2 để giảm độ trễ kéo ảnh khi đồng thời polling.
+  >
+  > Như vậy nhóm **TEAM01** đã hoàn thiện toàn bộ **12/12 tính năng**, bao phủ **10 yếu tố công nghệ cốt lõi** cùng nhóm tính năng nâng cao **`N01`, `N02`, `N06`**. Em xin cảm ơn thầy đã theo dõi phần demo của nhóm ạ!"
 
 ---
 
-## PHẦN C — BẢNG TIMESTAMP MẪU ĐỂ ĐIỀN VÀO BẢNG TỰ ĐÁNH GIÁ BÁO CÁO
+## PHẦN C — BẢNG TIMESTAMP MỚI ĐỂ CẬP NHẬT VÀO TRANG 3–4 BÁO CÁO PDF SAU KHI QUAY
 
-*(Sau khi quay xong, bạn chỉ cần chỉnh lại đúng phút:giây thực tế của video rồi chép vào Bảng tự đánh giá trong Báo cáo)*
+*(Khi quay xong, thay đúng mốc `mm:ss` thực tế vào Bảng A & Bảng B của Báo cáo trước khi xuất PDF cuối cùng)*
 
-| Mã tiêu chí | Tên tính năng | Mốc thời gian dự kiến trong Video |
+| Mã | Yếu tố công nghệ / Nâng cao | Mốc dự kiến trong Video (~7m55s) |
 | :---: | :--- | :---: |
 | **`T02`** | Cảm biến công nghiệp SHT20 Modbus RS485 | `00:55 – 01:30` |
-| **`T06`** | Giao tiếp không dây ESP-NOW 2 chiều (0% loss + ACK) | `02:15 – 02:35` & xuyên suốt `03:00` |
-| **`T07`** | Local Webserver trên Yolo UNO + Chế độ `AUTO` (Đèn/Quạt/Bơm) | `01:30 – 02:35` |
-| **`T08`** | PC IoT Gateway Python FastAPI + Serial Bridge | `02:35 – 03:15` |
-| **`T09`** | AI YOLOv8n + HSV nhận diện lá khỏe / lá bệnh cục bộ | `03:15 – 04:00` |
-| **`T10`** | Giao diện Web cục bộ Gateway (WebSocket thời gian thực) | `02:35 – 04:20` |
-| **`N06`** | Ghi nhận sự kiện tự động (SQLite) + Ảnh bằng chứng AI | `03:55 – 04:20` |
-| **`T15`** | CoreIOT IoT Gateway đồng bộ 2 thiết bị con | `04:20 – 05:00` |
-| **`T11`** | CoreIOT Dashboard giám sát & điều khiển RPC 2 chiều | `05:00 – 05:45` |
-| **`T12`** | CoreIOT RuleChain lọc ngưỡng & tự sinh Alarm | `05:45 – 06:20` |
-| **`T13`** | Cảnh báo Notification trên CoreIOT & Telegram Bot | `06:20 – 06:50` |
-| **`N01`** | Trợ lý ảo Gemini LLM Function Calling + Voice tiếng Việt | `06:50 – 08:10` |
+| **`T06`** | Giao tiếp không dây ESP-NOW 2 chiều (`0%` mất gói + `ACK`) | `01:30 – 02:20` & `02:45 – 03:10` |
+| **`T07`** | Local Webserver LittleFS trên Yolo UNO *(nhắc gọn / lướt nhanh 10s)* | `02:05 – 02:20` |
+| **`T08`** | PC IoT Gateway (FastAPI + USB-UART NDJSON) | `02:20 – 03:10` |
+| **`T09`** | AI Vision YOLOv8n + HSV chẩn đoán bệnh lá (`23,4 ms / 42,8 FPS`) | `03:10 – 03:50` |
+| **`T10`** | Giao diện Web cục bộ trên PC Gateway (WebSocket thời gian thực) | `02:20 – 04:05` |
+| **`N06`** | Ghi nhận sự kiện tự động SQLite WAL + ảnh bằng chứng | `03:45 – 04:05` |
+| **`T15`** | CoreIOT IoT Gateway API (`v1/gateway/*` quản lý 2 sub-device) | `04:05 – 04:45` |
+| **`T11`** | CoreIOT Dashboard & điều khiển RPC 2 chiều | `04:45 – 05:25` |
+| **`T12`** | CoreIOT RuleChain tự động sinh / xóa Alarm | `05:25 – 05:55` |
+| **`T13`** | Cảnh báo Notification trên CoreIOT & Telegram Bot kèm ảnh | `05:55 – 06:25` |
+| **`N01`** | Trợ lý ảo Gemini 3.1 Flash-Lite Function Calling (5 công cụ IoT) | `06:25 – 07:25` |
+| **`N02`** | Giọng nói tiếng Việt (Web Speech API `vi-VN` + TTS đọc phản hồi) | `06:45 – 07:25` |
